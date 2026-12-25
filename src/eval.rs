@@ -116,6 +116,7 @@ enum Task {
     Lazy(Id, usize),
     Truth,
     Fallback,
+    BranchValue,
 }
 
 impl Engine<'_> {
@@ -138,6 +139,9 @@ impl Engine<'_> {
         Ok(())
     }
     fn built(&self, v: Value) -> Effect<Value> {
+        if !v.fits_depth(MAX_DEPTH) {
+            return Err(Fault::Limit("depth"));
+        }
         match &v {
             Str(s) if s.len() > MAX_BYTES => return Err(Fault::Limit("size")),
             List(_) | Map(_) => v
@@ -183,6 +187,8 @@ impl Engine<'_> {
                 path.push(']');
             }
         }
+        // Only a warning issued by this access propagates into arithmetic.
+        obj.failed = false;
         obj.value = match (&obj.value, key) {
             (Null, _) => Null,
             (Map(m), Str(s)) => m.get(s.as_ref()).cloned().unwrap_or_default(),
@@ -340,7 +346,7 @@ impl Engine<'_> {
                             }
                         }
                         Form::Branch(_, yes, no) => {
-                            tasks.push(Visit(if b { *yes } else { *no }, d + 1))
+                            tasks.extend([BranchValue, Visit(if b { *yes } else { *no }, d + 1)])
                         }
                         Form::Call(_, args, _) => {
                             self.charge(first.value.work())?;
@@ -353,13 +359,16 @@ impl Engine<'_> {
                         _ => unreachable!(),
                     }
                 }
-                Fallback | Truth => {
+                Fallback | Truth | BranchValue => {
                     let slot = values.pop().unwrap();
                     if matches!(task, Truth) {
                         values.push(Bool(slot.value.truthy()).into())
                     } else {
-                        self.charge(slot.value.work())?;
-                        values.push(slot)
+                        if matches!(task, Fallback) {
+                            self.charge(slot.value.work())?;
+                        }
+                        // Only parentheses and arithmetic carry a failed null.
+                        values.push(slot.value.into())
                     }
                 }
                 Apply(id) => {

@@ -260,13 +260,76 @@ fn nested_write_lints_are_static() {
 }
 
 #[test]
-fn values_can_grow_deeper_than_the_source() {
+fn container_depth_is_checked_after_each_iteration() {
     let mut scope = Scope::new(0);
     scope.set_root("global", json!({"n":vec![0;10000]}));
     let p = template(
         "{{#set turn.v='x'}}{{#each i in global.n}}{{#set turn.v = [turn.v]}}{{/each}}{{turn.v}}{{has(turn.v)}}",
     );
+    let e = scope.run(&p);
+    assert_eq!(e.limit, Some("depth"));
+    assert_eq!(scope.loops, 65);
+    assert!(e.writes.is_empty());
+    assert_eq!(scope.roots["turn"].output(), "{}");
+    scope.set_root("global", json!({"n":vec![0;64]}));
     assert_eq!(scope.run(&p).output, "xtrue");
-    assert_eq!(scope.loops, 10000);
-    drop(scope);
+}
+
+#[test]
+fn depth_and_size_are_checked_on_whole_variables_after_key_writes() {
+    let mut scope = Scope::new(1);
+    let path = format!("chat.m{}", ".key".repeat(64));
+    let p = template(&format!("{{{{#set {path} = 1}}}}"));
+    assert_eq!(scope.run(&p).limit, None);
+    let p = template(&format!("{{{{#set {path} = []}}}}"));
+    assert_eq!(scope.run(&p).limit, Some("depth"));
+    let p = template("{{#set chat.m.a=global.s}}{{#set chat.m.b=global.s}}");
+    scope.set_root("global", json!({"s":"a".repeat(524288)}));
+    let e = scope.run(&p);
+    assert_eq!(e.limit, Some("size"));
+    assert_eq!(scope.roots["chat"].output().matches("key").count(), 64);
+    assert!(e.writes.is_empty());
+}
+
+#[test]
+fn transform_tags_are_independent_and_preserve_verbatim_gaps() {
+    let c = Check {
+        kind: Kind::Transform,
+        ..Default::default()
+    };
+    let p = Program::template("a \n{{~// note ~}}\n {{~ 'b' ~}} ", &c).unwrap();
+    assert_eq!(Scope::new(0).run(&p).output, "a \n\n b ");
+    let diags = Program::template("{{#raw}}{{#if bad}}{{/if}}{{/raw}}{{}}{{", &c)
+        .err()
+        .unwrap();
+    assert_eq!(diags.len(), 6);
+    assert!(diags.iter().all(|d| d.code == "logic.parse"));
+}
+
+#[test]
+fn arithmetic_retains_warnings_only_across_direct_operands_and_grouping() {
+    for (source, count) in [
+        ("-(1 + (1/0))", 1),
+        ("abs('a')*3+1", 1),
+        ("abs(1/0)", 2),
+        ("(true ? 1/0 : 1) + 1", 2),
+        ("default(null,1/0) + 1", 2),
+        ("(1/0).x + 1", 2),
+        ("global.x.y + 1", 1),
+    ] {
+        let p = Program::expression(source, &Check::default()).unwrap();
+        let e = Scope::new(0).run(&p);
+        assert_eq!(e.diagnostics.len(), count, "{source}");
+    }
+}
+
+#[test]
+fn header_recovery_and_target_boundaries() {
+    let s = format!("{{{{#set turn.{} = 1}}}}", "a".repeat(64));
+    assert!(Program::template(&s, &Check::default()).is_ok());
+    let s = "{{#each x: [1]}}{{x}}{{/each}}{{#each 1 in unknown}}{{/each}}";
+    let errors = Program::template(s, &Check::default()).err().unwrap();
+    assert_eq!(errors.len(), 2);
+    assert_eq!(errors[0].pos.col, 8);
+    assert_eq!(errors[1].pos.offset, s.rfind("#each").unwrap() + 5);
 }

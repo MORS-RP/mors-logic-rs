@@ -37,6 +37,16 @@ pub(crate) fn keys(m: &Store) -> Vec<&String> {
 }
 
 impl Value {
+    // A counter for container edges is independent of expression and block
+    // depth. Stop at the first excess level even for very deep host data.
+    pub(crate) fn fits_depth(&self, remaining: usize) -> bool {
+        match self {
+            List(items) => remaining > 0 && items.iter().all(|v| v.fits_depth(remaining - 1)),
+            Map(map) => remaining > 0 && map.values().all(|v| v.fits_depth(remaining - 1)),
+            _ => true,
+        }
+    }
+
     pub fn json(&self) -> Json {
         match self {
             Null => Json::Null,

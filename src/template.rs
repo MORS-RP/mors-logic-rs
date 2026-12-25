@@ -1,7 +1,7 @@
 //! Keep byte positions in the original source through both whitespace passes.
 //! Blocks compile to jumps, so even skipped blocks are checked for load errors.
 use super::{
-    Check, Compiler,
+    Check, Compiler, Kind,
     expr::{Id, RESERVED, ROOTS, name},
     whitespace,
 };
@@ -150,6 +150,7 @@ fn valid_target(s: &str, check: &Check) -> bool {
         return false;
     };
     name(var)
+        && var.len() <= 64
         && !(root == "chat"
             && check
                 .chat_vars
@@ -180,6 +181,7 @@ impl Compiler {
     }
 
     pub fn template(&mut self, text: &str, check: &Check) {
+        let transform = check.kind == Kind::Transform;
         let mut tags = vec![];
         let mut gaps = vec![];
         let mut start = 0;
@@ -189,7 +191,7 @@ impl Compiler {
                 self.errors.push(at);
                 break;
             };
-            if t.head == "#raw" {
+            if !transform && t.head == "#raw" {
                 let Some((close, end, right)) = raw_end(text, t.end) else {
                     self.errors.push(at);
                     break;
@@ -203,7 +205,11 @@ impl Compiler {
             tags.push(t);
         }
         gaps.push(&text[start..]);
-        standalone(&tags, &mut gaps);
+        // Transform replacements keep the surrounding text verbatim. Tildes
+        // are accepted by the scanner but have no effect in this context.
+        if !transform {
+            standalone(&tags, &mut gaps);
+        }
         let mut stack: Vec<(usize, Block)> = vec![];
         for (i, gap) in gaps.into_iter().enumerate() {
             let depth = stack.len();
@@ -220,6 +226,10 @@ impl Compiler {
                 continue;
             }
             if head.starts_with("//") {
+                continue;
+            }
+            if transform && head.starts_with(['#', '/']) {
+                self.errors.push(at);
                 continue;
             }
             if let Some(rest) = head_rest(head, "#if") {
@@ -253,14 +263,16 @@ impl Compiler {
                 }
             } else if let Some(rest) = head_rest(head, "#each") {
                 let args = rest.trim_start_matches(whitespace);
-                let (var, tail) = args.split_once(whitespace).unwrap_or((args, ""));
-                let list = head_rest(tail.trim_start_matches(whitespace), "in");
+                let end = args
+                    .find(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .unwrap_or(args.len());
+                let (var, tail) = args.split_at(end);
+                let list =
+                    head_rest(tail.trim_start_matches(whitespace), "in").filter(|_| name(var));
+                let bind =
+                    name(var) && var != "loop" && !ROOTS.contains(&var) && !RESERVED.contains(&var);
                 let id = if let Some(list) = list {
-                    if !name(var)
-                        || var == "loop"
-                        || ROOTS.contains(&var)
-                        || RESERVED.contains(&var)
-                    {
+                    if !bind {
                         self.errors.push(base + head.len() - args.len());
                     }
                     self.expression(list, base + head.len() - list.len(), check)
@@ -268,7 +280,9 @@ impl Compiler {
                     self.errors.push(base + 5);
                     0
                 };
-                self.locals.push(var.into());
+                // Keep the frame, and its valid first name, during recovery.
+                self.locals
+                    .push(if bind { var.into() } else { String::new() });
                 let pc = self.emit(at, depth + 1, Each(var.into(), id, 0));
                 stack.push((at, Block::Each(pc)));
             } else if head == "/each" && matches!(stack.last(), Some((_, Block::Each(_)))) {

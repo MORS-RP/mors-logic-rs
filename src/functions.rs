@@ -152,9 +152,6 @@ impl Engine<'_> {
             Some(Map(opts)) => opts.get(id).cloned().unwrap_or_default(),
             _ => Null,
         };
-        self.trace
-            .reads
-            .push((format!("opt.{id}"), selected.clone()));
         let sep = option["separator"].as_str().unwrap_or("\n\n");
         let mut out = String::new();
         let mut first = true;
