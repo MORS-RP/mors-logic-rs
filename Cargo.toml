@@ -8,4 +8,5 @@ publish = false
 
 [dependencies]
 regex = "1"
+regex-syntax = "0.8"
 serde_json = { version = "1", features = ["float_roundtrip"] }

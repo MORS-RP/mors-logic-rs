@@ -7,7 +7,6 @@ use super::{
     },
     pattern, value, whitespace,
 };
-use regex::Regex;
 use std::sync::Arc;
 
 fn bound(v: &Value, len: usize) -> Effect<usize> {
@@ -17,7 +16,12 @@ fn bound(v: &Value, len: usize) -> Effect<usize> {
 }
 
 impl Engine<'_> {
-    pub fn call(&mut self, func: &str, args: &[Value], literal: Option<&Regex>) -> Effect<Value> {
+    pub fn call(
+        &mut self,
+        func: &str,
+        args: &[Value],
+        literal: Option<&pattern::Pattern>,
+    ) -> Effect<Value> {
         Ok(match (func, args) {
             ("len", [x]) => Num(match x {
                 Null => 0,

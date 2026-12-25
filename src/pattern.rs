@@ -1,6 +1,7 @@
 //! Translate the ES2018 /u subset used by matches() before compiling with
 //! Rust's automata engine. Check the original atoms, not the rewritten regex:
 //! e.g. "(.)*" is broad but "(.{1})*" is not.
+mod scalar;
 use regex::{Regex, RegexBuilder};
 use std::{collections::HashSet, sync::LazyLock};
 
@@ -39,14 +40,19 @@ const BINARY: &str = "
 
 fn property_escape(kind: char, property: &str) -> Option<String> {
     let category = |v: &str| CATEGORIES.split_ascii_whitespace().any(|name| name == v);
+    // regex-syntax performs loose alias matching. Reject case variants
+    // before handing a canonical script name or short alias to the engine.
+    let script = |v: &str| {
+        v == "SignWriting"
+            || v.split('_').all(|word| {
+                let mut chars = word.chars();
+                chars.next().is_some_and(|c| c.is_ascii_uppercase())
+                    && chars.all(|c| c.is_ascii_lowercase())
+            })
+    };
     let known = match property.split_once('=') {
         Some(("General_Category" | "gc", v)) if category(v) => v,
-        Some(("Script" | "Script_Extensions" | "sc" | "scx", v))
-            if v.starts_with(|c: char| c.is_ascii_uppercase())
-                && v.chars().all(|c| c.is_ascii_alphabetic() || c == '_') =>
-        {
-            property
-        }
+        Some(("Script" | "Script_Extensions" | "sc" | "scx", v)) if script(v) => property,
         None if category(property)
             || BINARY.split_ascii_whitespace().any(|name| name == property) =>
         {
@@ -120,7 +126,21 @@ struct Parser {
     names: HashSet<String>,
 }
 
-pub(crate) fn compile(s: &str) -> Option<Regex> {
+pub(crate) enum Pattern {
+    Fast(Regex),
+    Scalar(Box<scalar::Machine>),
+}
+
+impl Pattern {
+    pub fn is_match(&self, text: &str) -> bool {
+        match self {
+            Self::Fast(re) => re.is_match(text),
+            Self::Scalar(machine) => machine.is_match(text),
+        }
+    }
+}
+
+pub(crate) fn compile(s: &str) -> Option<Pattern> {
     if s.encode_utf16().count() > 1000 {
         return None;
     }
@@ -204,11 +224,18 @@ pub(crate) fn compile(s: &str) -> Option<Regex> {
     {
         return None;
     }
-    RegexBuilder::new(&p.out)
+    // A threshold for choosing a representation, never a portability rule.
+    match RegexBuilder::new(&p.out)
         .nest_limit(3000)
-        .size_limit(64 << 20)
+        .size_limit(8 << 20)
         .build()
-        .ok()
+    {
+        Ok(re) => Some(Pattern::Fast(re)),
+        Err(regex::Error::CompiledTooBig(_)) => {
+            scalar::Machine::compile(&p.out).map(|m| Pattern::Scalar(Box::new(m)))
+        }
+        Err(_) => None,
+    }
 }
 
 impl Parser {
@@ -412,5 +439,18 @@ impl Parser {
         }
         self.out.push(']');
         Some(broad)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expensive_unicode_repetitions_do_not_define_portability() {
+        let translated = compile(r"^(?:\p{L}\p{N}\p{L}\p{N}){1000}$").unwrap();
+        assert!(matches!(translated, Pattern::Scalar(_)));
+        assert!(translated.is_match(&"α1字2".repeat(1000)));
+        assert!(!translated.is_match(&"α1字2".repeat(999)));
     }
 }

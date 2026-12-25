@@ -224,6 +224,8 @@ fn regex_translation_and_portability() {
         r"(?<a>x)(?<a>y)",
         r"\q",
         r"\p{Greek}",
+        r"\p{Script=GREEK}",
+        r"\p{script=Greek}",
         r"\p{Invalid}",
         r"\p{letter}",
         r"[a-\d]",

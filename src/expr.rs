@@ -26,7 +26,7 @@ pub(crate) enum Form {
     Index(Id, Id),
     Group(Id),
     List(Vec<Id>),
-    Call(String, Vec<Id>, Option<regex::Regex>),
+    Call(String, Vec<Id>, Option<pattern::Pattern>),
     Unary(Op, Id),
     Binary(Op, Id, Id),
     Branch(Id, Id, Id),
