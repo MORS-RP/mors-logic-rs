@@ -1,0 +1,11 @@
+[package]
+name = "mors-logic"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Independent MORS Logic 0.1 parser, evaluator and conformance runner"
+publish = false
+
+[dependencies]
+regex = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }

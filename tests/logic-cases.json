@@ -1,0 +1,8708 @@
+{
+ "format": "mors.logic.cases",
+ "version": "0.1",
+ "description": "MORS Logic 0.1 test table (MORS Logic §12), run against the root set of MORS Preset 0.1 (its §7), the reference host: rows read the Preset roots, call its host functions choice_label and choice_text, and use its pick map. Each row: a template (or, with kind 'expr', a condition), inputs, a seed (default 42) and the expected result. Expectations are derived from the spec text; where the text does not decide, the row's 'reading' says which reading it rests on. 'note' and 'reading' are annotations and are never compared. Positions are 1-based line/column in UTF-16 units. A load error (logic.parse) points at the first character of the token that cannot be accepted, or just after the last character at the end of an expression (MORS Logic §10); an empty tag and an unterminated `{{` are reported at the tag's `{{` (MORS Logic §10). The 'check' member of an expected logic.parse 'data' and the 'reason' member of an expected logic.type 'data' use the table's own names; MORS Logic §10 makes them informative, so they are not compared. 'limit' uses the names of MORS Logic §10, which makes them normative. A row's 'check' kinds, and the section numbers in notes and readings (§7.x, §10.4, §14), are those of MORS Preset 0.1, which keeps those numbers and points from them to MORS Logic. Written for this work; free to copy (CC0).",
+ "defaults": {
+  "seed": "42",
+  "roots": {
+   "char": "Mara",
+   "user": "Ilya"
+  }
+ },
+ "rows": [
+  {
+   "id": "rng.seed0.k0",
+   "kind": "rng",
+   "seed": "0",
+   "k": 0,
+   "expect": {
+    "x": "0xe220a8397b1dcdaf",
+    "u": 0.8833108082136426
+   }
+  },
+  {
+   "id": "rng.seed42.k0",
+   "kind": "rng",
+   "seed": "42",
+   "k": 0,
+   "expect": {
+    "x": "0xbdd732262feb6e95",
+    "u": 0.7415648787718233
+   }
+  },
+  {
+   "id": "rng.seed42.k1",
+   "kind": "rng",
+   "seed": "42",
+   "k": 1,
+   "expect": {
+    "x": "0x28efe333b266f103",
+    "u": 0.1599103928769201
+   }
+  },
+  {
+   "id": "rng.seed42.k2",
+   "kind": "rng",
+   "seed": "42",
+   "k": 2,
+   "expect": {
+    "x": "0x47526757130f9f52",
+    "u": 0.27860113025513866
+   }
+  },
+  {
+   "id": "rng.seed_max.k0",
+   "kind": "rng",
+   "seed": "0xffffffffffffffff",
+   "k": 0,
+   "expect": {
+    "x": "0xe4d971771b652c20",
+    "u": 0.8939429202831845
+   }
+  },
+  {
+   "id": "rng.seed_decimal_u64.k3",
+   "kind": "rng",
+   "seed": "18446744073709551615",
+   "k": 3,
+   "expect": {
+    "x": "0x6d1db36ccba982d2",
+    "u": 0.4262344494451664
+   }
+  },
+  {
+   "id": "text.plain",
+   "template": "Hello, world.",
+   "expect": {
+    "output": "Hello, world."
+   }
+  },
+  {
+   "id": "text.empty",
+   "template": "",
+   "expect": {
+    "output": ""
+   }
+  },
+  {
+   "id": "text.lone_braces",
+   "template": "a } b }} c {",
+   "expect": {
+    "output": "a } b }} c {"
+   }
+  },
+  {
+   "id": "text.not_reparsed",
+   "template": "{{ global.t }}",
+   "inputs": {
+    "global": {
+     "t": "{{ 1 + 1 }} {{#if true}}"
+    }
+   },
+   "expect": {
+    "output": "{{ 1 + 1 }} {{#if true}}"
+   }
+  },
+  {
+   "id": "out.string_single",
+   "template": "{{ 'a' }}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "out.string_double",
+   "template": "{{ \"b\" }}",
+   "expect": {
+    "output": "b"
+   }
+  },
+  {
+   "id": "out.literal_open_braces",
+   "template": "{{ '{{' }}",
+   "expect": {
+    "output": "{{"
+   }
+  },
+  {
+   "id": "out.string_with_close_braces",
+   "template": "{{ 'a}}b' }}x",
+   "expect": {
+    "output": "a}}bx"
+   }
+  },
+  {
+   "id": "out.int",
+   "template": "{{ 3 }}",
+   "expect": {
+    "output": "3"
+   }
+  },
+  {
+   "id": "out.fraction",
+   "template": "{{ 0.5 }}",
+   "expect": {
+    "output": "0.5"
+   }
+  },
+  {
+   "id": "out.trailing_zero",
+   "template": "{{ 1.50 }}",
+   "expect": {
+    "output": "1.5"
+   }
+  },
+  {
+   "id": "out.int_from_float",
+   "template": "{{ 2 * 0.5 }}",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "out.float_noise",
+   "template": "{{ 0.1 + 0.2 }}",
+   "expect": {
+    "output": "0.30000000000000004"
+   }
+  },
+  {
+   "id": "out.two_pow_53",
+   "template": "{{ 9007199254740992 }}",
+   "expect": {
+    "output": "9007199254740992"
+   }
+  },
+  {
+   "id": "out.large_exponent",
+   "template": "{{ 1000000000000000000000 }}",
+   "expect": {
+    "output": "1e+21"
+   }
+  },
+  {
+   "id": "out.small_exponent",
+   "template": "{{ 1 / 10000000 }}",
+   "expect": {
+    "output": "1e-7"
+   }
+  },
+  {
+   "id": "out.negative_zero",
+   "template": "{{ -0 }}",
+   "expect": {
+    "output": "0"
+   }
+  },
+  {
+   "id": "out.signed_numeric_string_as_is",
+   "template": "{{ '+1' }}|{{ '+1' ~ '' }}|{{ text('+1') }}|{{ '-0' }}",
+   "note": "a numeric string stays a string: output as is (§7.6)",
+   "expect": {
+    "output": "+1|+1|+1|-0"
+   }
+  },
+  {
+   "id": "out.true",
+   "template": "{{ true }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "out.false",
+   "template": "{{ false }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "out.null",
+   "template": "[{{ null }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "out.list",
+   "template": "{{ [1, 'a', true, null] }}",
+   "expect": {
+    "output": "1, a, true, "
+   }
+  },
+  {
+   "id": "out.nested_list",
+   "template": "{{ [[1, 2], [3]] }}",
+   "expect": {
+    "output": "1, 2, 3"
+   }
+  },
+  {
+   "id": "out.empty_list",
+   "template": "[{{ [] }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "out.map_canonical",
+   "template": "{{ global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "b": 1,
+      "a": [
+       true,
+       null
+      ],
+      "c": {
+       "y": "\"q\"\n",
+       "x": 1.5
+      }
+     }
+    }
+   },
+   "expect": {
+    "output": "{\"a\":[true,null],\"b\":1,\"c\":{\"x\":1.5,\"y\":\"\\\"q\\\"\\n\"}}"
+   }
+  },
+  {
+   "id": "out.map_utf16_key_order",
+   "template": "{{ global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "｡": 1,
+      "😀": 2
+     }
+    }
+   },
+   "note": "RFC 8785 sorts by UTF-16 units: U+1F600 (D83D…) before U+FF61",
+   "expect": {
+    "output": "{\"😀\":2,\"｡\":1}"
+   }
+  },
+  {
+   "id": "out.map_number_forms",
+   "template": "{{ global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "n": 1.0,
+      "e": 1e+21,
+      "f": 1e-06
+     }
+    }
+   },
+   "expect": {
+    "output": "{\"e\":1e+21,\"f\":0.000001,\"n\":1}"
+   }
+  },
+  {
+   "id": "out.list_of_maps",
+   "template": "{{ [global.m, global.m] }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "k": "v"
+     }
+    }
+   },
+   "expect": {
+    "output": "{\"k\":\"v\"}, {\"k\":\"v\"}"
+   }
+  },
+  {
+   "id": "out.escape_quote",
+   "template": "{{ 'it\\'s' }}",
+   "expect": {
+    "output": "it's"
+   }
+  },
+  {
+   "id": "out.escape_dquote",
+   "template": "{{ \"a\\\"b\" }}",
+   "expect": {
+    "output": "a\"b"
+   }
+  },
+  {
+   "id": "out.escape_backslash",
+   "template": "{{ 'a\\\\b' }}",
+   "expect": {
+    "output": "a\\b"
+   }
+  },
+  {
+   "id": "out.escape_newline_tab",
+   "template": "{{ 'x\\ny\\tz' }}",
+   "expect": {
+    "output": "x\ny\tz"
+   }
+  },
+  {
+   "id": "out.escape_u_bmp",
+   "template": "{{ '\\u{41}\\u{e9}' }}",
+   "expect": {
+    "output": "Aé"
+   }
+  },
+  {
+   "id": "out.escape_u_astral",
+   "template": "{{ '\\u{1F600}' }}",
+   "expect": {
+    "output": "😀"
+   }
+  },
+  {
+   "id": "out.escape_u_leading_zeros",
+   "template": "{{ '\\u{000041}' }}",
+   "expect": {
+    "output": "A"
+   }
+  },
+  {
+   "id": "out.escape_u_max",
+   "template": "{{ len('\\u{10FFFF}') }}",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "out.raw_newline_in_string",
+   "template": "{{ 'a\nb' }}",
+   "expect": {
+    "output": "a\nb"
+   }
+  },
+  {
+   "id": "out.concat_mixed",
+   "template": "{{ 'a' ~ 1 ~ true ~ null ~ [1, 2] }}",
+   "expect": {
+    "output": "a1true1, 2"
+   }
+  },
+  {
+   "id": "out.concat_number_text",
+   "template": "{{ 0.5 ~ '' }}",
+   "expect": {
+    "output": "0.5"
+   }
+  },
+  {
+   "id": "parse.escape_unknown",
+   "template": "{{ 'a\\x' }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.escape_empty_u",
+   "template": "{{ '\\u{}' }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.escape_u_too_big",
+   "template": "{{ '\\u{110000}' }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.escape_u_seven_digits",
+   "template": "{{ '\\u{0000041}' }}",
+   "note": "\\u{…} takes 1–6 hex digits (§7.2), leading zeros included",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.escape_u_surrogate",
+   "template": "{{ '\\u{D800}' }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.escape_u_without_braces",
+   "template": "{{ '\\u0041' }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.number_too_large",
+   "template": "{{ 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truthy.null",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": null
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.false",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": false
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.zero",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": 0
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.zero_float",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": 0.0
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.empty",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": ""
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.str0",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "0"
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.str_false",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "false"
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.str_FALSE",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "FALSE"
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.str_False",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "False"
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.empty_list",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": []
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.empty_map",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": {}
+    }
+   },
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.str00",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "00"
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.str0_0",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "0.0"
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.signed_zero_strings",
+   "template": "{{ has('+0') }}/{{ has('-0') }}/{{ not '+0' }}/{{#if '+0'}}T{{#else}}F{{/if}}/{{ '+0' == 0 }}",
+   "note": "only \"0\" and \"false\" are falsy strings; '+0' and '-0' are truthy like '00'",
+   "expect": {
+    "output": "true/true/false/T/true"
+   }
+  },
+  {
+   "id": "truthy.space",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": " "
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.str_no",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "no"
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.one",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": 1
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.minus_one",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": -1
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.list_of_zero",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": [
+      0
+     ]
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.map_with_null",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": {
+      "a": null
+     }
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.true",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": true
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.str_true",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": "true"
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.str_false_padded",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": " false"
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.fraction",
+   "template": "{{#if global.v}}T{{#else}}F{{/if}}",
+   "inputs": {
+    "global": {
+     "v": 0.001
+    }
+   },
+   "expect": {
+    "output": "T"
+   }
+  },
+  {
+   "id": "truthy.missing_member",
+   "template": "{{#if global.nope}}T{{#else}}F{{/if}}",
+   "expect": {
+    "output": "F"
+   }
+  },
+  {
+   "id": "truthy.has_alias",
+   "template": "{{ has(global.v) }}/{{ has('') }}",
+   "inputs": {
+    "global": {
+     "v": "0"
+    }
+   },
+   "expect": {
+    "output": "false/false"
+   }
+  },
+  {
+   "id": "truthy.not",
+   "template": "{{ not '0' }}/{{ not 'x' }}",
+   "expect": {
+    "output": "true/false"
+   }
+  },
+  {
+   "id": "eq.int_float",
+   "template": "{{ 1 == 1.0 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_num",
+   "template": "{{ '1' == 1 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_leading_zero",
+   "template": "{{ '01' == 1 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_fraction",
+   "template": "{{ '1.0' == 1 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_numstr",
+   "template": "{{ '1' == '1.0' }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_negative",
+   "template": "{{ '-1' == -1 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_minus_zero",
+   "template": "{{ '-0' == 0 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.exponent_not_numeric",
+   "template": "{{ '1e1' == 10 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.space_not_numeric",
+   "template": "{{ ' 1' == 1 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.numstr_plus",
+   "template": "{{ '+1' == 1 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.numstr_signed",
+   "template": "{{ '+1' == '1.0' }}/{{ '+0' == '-0' }}/{{ '+1' != 1 }}/{{ '+1' == '+1.0' }}/{{ '+1' == '1+' }}",
+   "note": "'1+' is not numeric, so it compares with '+1' as a string",
+   "expect": {
+    "output": "true/true/false/true/false"
+   }
+  },
+  {
+   "id": "eq.numstr_sign_not_doubled",
+   "template": "{{ '++1' == 1 }}/{{ '+-1' == -1 }}/{{ '+' == 0 }}/{{ '+ 1' == 1 }}",
+   "note": "one optional sign, then digits: none of these is numeric",
+   "expect": {
+    "output": "false/false/false/false"
+   }
+  },
+  {
+   "id": "eq.numstr_non_finite",
+   "template": "{{ global.s == global.s ~ '.0' }}/{{ global.s == global.s }}/{{ global.f == global.f ~ '.0' }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "9",
+       400
+      ]
+     },
+     "f": {
+      "$repeat": [
+       "9",
+       300
+      ]
+     }
+    }
+   },
+   "note": "s (400 nines) overflows a double, f (300 nines) does not",
+   "expect": {
+    "output": "false/true/true"
+   }
+  },
+  {
+   "id": "eq.trailing_dot_not_numeric",
+   "template": "{{ '1.' == 1 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.leading_dot_not_numeric",
+   "template": "{{ '.5' == 0.5 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.arabic_digit_not_numeric",
+   "template": "{{ '\\u{663}' == 3 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.strings_exact",
+   "template": "{{ 'abc' == 'abc' }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.strings_case",
+   "template": "{{ 'Abc' == 'abc' }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.null_null",
+   "template": "{{ null == null }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.null_false",
+   "template": "{{ null == false }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.null_empty",
+   "template": "{{ null == '' }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.null_zero",
+   "template": "{{ null == 0 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.bool_number",
+   "template": "{{ true == 1 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.bool_string",
+   "template": "{{ true == 'true' }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.list_list",
+   "template": "{{ [1, 2] == [1, 2] }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.list_numeric_elements",
+   "template": "{{ [1, 2] == ['1', '2.0'] }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.list_order",
+   "template": "{{ [1, 2] == [2, 1] }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.list_length",
+   "template": "{{ [1] == [1, 1] }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.string_vs_list",
+   "template": "{{ 'a' == ['a'] }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.ne_numeric",
+   "template": "{{ '1' != 1 }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.ne_strings",
+   "template": "{{ 'a' != 'b' }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.map_numeric_values",
+   "template": "{{ global.a == global.b }}",
+   "inputs": {
+    "global": {
+     "a": {
+      "x": 1,
+      "y": [
+       true
+      ]
+     },
+     "b": {
+      "y": [
+       true
+      ],
+      "x": "1"
+     }
+    }
+   },
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "eq.map_key_sets",
+   "template": "{{ global.a == global.b }}",
+   "inputs": {
+    "global": {
+     "a": {
+      "x": 1
+     },
+     "b": {
+      "x": 1,
+      "y": null
+     }
+    }
+   },
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "eq.map_bool_vs_number",
+   "template": "{{ global.a == global.b }}",
+   "inputs": {
+    "global": {
+     "a": {
+      "x": true
+     },
+     "b": {
+      "x": 1
+     }
+    }
+   },
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "ord.numbers",
+   "template": "{{ 2 < 10 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "ord.numeric_strings",
+   "template": "{{ '2' < '10' }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "ord.signed_numeric_strings",
+   "template": "{{ '-2' < '1' }}/{{ '-2' < '-1' }}/{{ '+10' > '+9' }}/{{ '+10' > '9' }}/{{ '+5' >= 5 }}/{{ '-0.5' < '+0.25' }}",
+   "note": "numeric, not lexicographic",
+   "expect": {
+    "output": "true/true/true/true/true/true"
+   }
+  },
+  {
+   "id": "ord.numstr_non_finite",
+   "template": "[{{ global.s > 1 }}]",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "9",
+       400
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "[false]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ord.mixed",
+   "template": "{{ '-1' > -2 }}/{{ '1.5' >= 1.5 }}/{{ 1 <= 1 }}/{{ 2 >= 3 }}",
+   "expect": {
+    "output": "true/true/true/false"
+   }
+  },
+  {
+   "id": "ord.strings_are_not_ordered",
+   "template": "{{ 'abc' < 'abd' }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ord.null",
+   "template": "{{ null < 1 }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ord.bool",
+   "template": "{{ true > false }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "in.list",
+   "template": "{{ 'a' in ['a', 'b'] }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "in.list_numeric",
+   "template": "{{ 1 in ['1.0'] }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "in.list_signed_numeric",
+   "template": "{{ '+1' in [1] }}/{{ 1 in ['+1.0'] }}",
+   "expect": {
+    "output": "true/true"
+   }
+  },
+  {
+   "id": "in.list_missing",
+   "template": "{{ 'c' in ['a'] }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "in.list_nested",
+   "template": "{{ [1] in [[1]] }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "in.map_key",
+   "template": "{{ 'k' in global.m }}/{{ 'v' in global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "k": 1,
+      "1": "one"
+     }
+    }
+   },
+   "expect": {
+    "output": "true/false"
+   }
+  },
+  {
+   "id": "in.map_number_key",
+   "template": "{{ 1 in global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "k": 1,
+      "1": "one"
+     }
+    }
+   },
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "in.map_bad_key",
+   "template": "{{ true in global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "k": 1,
+      "1": "one"
+     }
+    }
+   },
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "in.substring",
+   "template": "{{ 'ell' in 'hello' }}/{{ '' in 'x' }}/{{ 'L' in 'hello' }}",
+   "expect": {
+    "output": "true/true/false"
+   }
+  },
+  {
+   "id": "in.number_in_string",
+   "template": "{{ 5 in 'a5' }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "in.null_in_string",
+   "template": "{{ null in 'abc' }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "in.bool_in_string",
+   "template": "{{ true in 'true' }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "in.not_container",
+   "template": "{{ 1 in 5 }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "in.null_container",
+   "template": "{{ 'x' in null }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "in.not_in",
+   "template": "{{ 'a' not in ['a'] }}/{{ 'z' not in ['a'] }}",
+   "expect": {
+    "output": "false/true"
+   }
+  },
+  {
+   "id": "in.not_in_type_problem",
+   "template": "{{ 1 not in 5 }}",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "in.member_of_option_list",
+   "template": "{{ 'cook' in opt.muses }}",
+   "inputs": {
+    "opt": {
+     "muses": [
+      "cartographer",
+      "cook"
+     ]
+    }
+   },
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "arith.add",
+   "template": "{{ 1 + 2 }}",
+   "expect": {
+    "output": "3"
+   }
+  },
+  {
+   "id": "arith.numeric_strings",
+   "template": "{{ '2' * '3' }}/{{ 1 + '1' }}",
+   "expect": {
+    "output": "6/2"
+   }
+  },
+  {
+   "id": "arith.signed_numeric_strings",
+   "template": "{{ '+2' * '-3' }}/{{ '+1' + 1 }}/{{ -'+3' }}/{{ '+7' % '-3' }}",
+   "expect": {
+    "output": "-6/2/-3/1"
+   }
+  },
+  {
+   "id": "arith.numstr_non_finite",
+   "template": "[{{ global.s + 0 }}]",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "9",
+       400
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.divide",
+   "template": "{{ 7 / 2 }}",
+   "expect": {
+    "output": "3.5"
+   }
+  },
+  {
+   "id": "arith.remainder",
+   "template": "{{ 7 % 3 }}",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "arith.remainder_negative_left",
+   "template": "{{ -7 % 3 }}",
+   "expect": {
+    "output": "-1"
+   }
+  },
+  {
+   "id": "arith.remainder_negative_right",
+   "template": "{{ 7 % -3 }}",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "arith.remainder_fraction",
+   "template": "{{ 5.5 % 2 }}",
+   "expect": {
+    "output": "1.5"
+   }
+  },
+  {
+   "id": "arith.divide_by_zero",
+   "template": "[{{ 1 / 0 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.remainder_by_zero",
+   "template": "[{{ 1 % 0 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.string_plus",
+   "template": "[{{ 'a' + 1 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.null_plus",
+   "template": "[{{ global.none + 1 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.one_warning_per_chain",
+   "template": "[{{ 'a' + 1 + 2 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.overflow",
+   "template": "[{{ 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 * 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 207
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.precedence_mul",
+   "template": "{{ 2 + 3 * 4 }}",
+   "expect": {
+    "output": "14"
+   }
+  },
+  {
+   "id": "arith.parentheses",
+   "template": "{{ (2 + 3) * 4 }}",
+   "expect": {
+    "output": "20"
+   }
+  },
+  {
+   "id": "arith.left_assoc_minus",
+   "template": "{{ 2 - 3 - 4 }}",
+   "expect": {
+    "output": "-5"
+   }
+  },
+  {
+   "id": "arith.left_assoc_divide",
+   "template": "{{ 8 / 2 / 2 }}",
+   "expect": {
+    "output": "2"
+   }
+  },
+  {
+   "id": "arith.mul_mod_same_level",
+   "template": "{{ 2 * 3 % 4 }}",
+   "expect": {
+    "output": "2"
+   }
+  },
+  {
+   "id": "arith.unary_minus",
+   "template": "{{ -2 * 3 }}/{{ - -2 }}/{{ 10 - -2 }}",
+   "expect": {
+    "output": "-6/2/12"
+   }
+  },
+  {
+   "id": "arith.unary_minus_numeric_string",
+   "template": "{{ -'3' }}",
+   "expect": {
+    "output": "-3"
+   }
+  },
+  {
+   "id": "arith.unary_minus_bad",
+   "template": "[{{ -'x' }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.negative_fraction_literal",
+   "template": "{{ -0.5 }}/{{ -0.5 + 1 }}/{{ 1 - -0.5 }}",
+   "expect": {
+    "output": "-0.5/0.5/1.5"
+   }
+  },
+  {
+   "id": "prec.sum_before_concat",
+   "template": "{{ 1 + 2 ~ 3 }}",
+   "expect": {
+    "output": "33"
+   }
+  },
+  {
+   "id": "prec.concat_after_sum_right",
+   "template": "{{ 'x' ~ 1 + 2 }}",
+   "expect": {
+    "output": "x3"
+   }
+  },
+  {
+   "id": "prec.concat_before_cmp",
+   "template": "{{ 1 ~ 2 == '12' }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "prec.not_over_cmp",
+   "template": "{{ not 1 == 2 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "prec.not_binds_tighter_than_and",
+   "template": "{{ not true and false }}/{{ not (true and false) }}",
+   "expect": {
+    "output": "false/true"
+   }
+  },
+  {
+   "id": "prec.and_over_or",
+   "template": "{{ true or false and false }}/{{ (true or false) and false }}",
+   "expect": {
+    "output": "true/false"
+   }
+  },
+  {
+   "id": "prec.ternary_lowest",
+   "template": "{{ false or true ? 'a' : 'b' }}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "prec.ternary_right_nested",
+   "template": "{{ true ? 'a' : false ? 'b' : 'c' }}/{{ false ? 'a' : false ? 'b' : 'c' }}",
+   "expect": {
+    "output": "a/c"
+   }
+  },
+  {
+   "id": "prec.ternary_middle_full_expr",
+   "template": "{{ true ? 1 < 2 : 0 }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "prec.parenthesised_cmp",
+   "template": "{{ (1 < 2) == true }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "parse.chained_lt",
+   "template": "{{ 1 < 2 < 3 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.chained_eq",
+   "template": "{{ 1 == 1 == 1 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.chained_in",
+   "template": "{{ 'a' in ['a'] == true }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "logic.and_or_return_bool",
+   "template": "{{ 'x' or 'y' }}/{{ 0 or '' }}/{{ 'a' and 'b' }}/{{ 'a' and 0 }}",
+   "expect": {
+    "output": "true/false/true/false"
+   }
+  },
+  {
+   "id": "logic.short_circuit_and_no_draw",
+   "template": "{{ false and random(1, 2) == 1 }}",
+   "expect": {
+    "output": "false",
+    "draws": 0
+   }
+  },
+  {
+   "id": "logic.short_circuit_or_no_draw",
+   "template": "{{ true or roll('1d6') > 0 }}",
+   "expect": {
+    "output": "true",
+    "draws": 0
+   }
+  },
+  {
+   "id": "logic.and_evaluates_right",
+   "template": "{{ true and random('a') == 'a' }}",
+   "expect": {
+    "output": "true",
+    "draws": 1
+   }
+  },
+  {
+   "id": "logic.short_circuit_no_warning",
+   "template": "{{ false and 1 < 'x' }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "logic.ternary_lazy_else",
+   "template": "{{ true ? 'a' : random('x') }}",
+   "expect": {
+    "output": "a",
+    "draws": 0
+   }
+  },
+  {
+   "id": "logic.ternary_lazy_then",
+   "template": "{{ false ? random('x') : 'b' }}",
+   "expect": {
+    "output": "b",
+    "draws": 0
+   }
+  },
+  {
+   "id": "logic.default_lazy",
+   "template": "{{ default('v', random('x')) }}",
+   "expect": {
+    "output": "v",
+    "draws": 0
+   }
+  },
+  {
+   "id": "logic.default_evaluates_fallback",
+   "template": "{{ default(null, random('x')) }}",
+   "expect": {
+    "output": "x",
+    "draws": 1
+   }
+  },
+  {
+   "id": "logic.default_empty_string",
+   "template": "{{ default('', 'd') }}",
+   "expect": {
+    "output": "d"
+   }
+  },
+  {
+   "id": "logic.default_keeps_falsy",
+   "template": "{{ default(0, 'd') }}/{{ default(false, 'd') }}/{{ default('0', 'd') }}",
+   "expect": {
+    "output": "0/false/0"
+   }
+  },
+  {
+   "id": "logic.default_missing",
+   "template": "{{ default(opt.nope, 'd') }}",
+   "expect": {
+    "output": "d"
+   }
+  },
+  {
+   "id": "root.char_user",
+   "template": "{{ char }} & {{ user }}",
+   "expect": {
+    "output": "Mara & Ilya"
+   }
+  },
+  {
+   "id": "root.missing_member",
+   "template": "[{{ opt.nope }}{{ card.nope }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "root.card_fields",
+   "template": "{{ card.name }}: {{ card.tags }}",
+   "inputs": {
+    "card": {
+     "name": "Mara",
+     "tags": [
+      "barkeep",
+      "harbour"
+     ]
+    }
+   },
+   "expect": {
+    "output": "Mara: barkeep, harbour"
+   }
+  },
+  {
+   "id": "root.persona_pronouns_null",
+   "template": "[{{ persona.pronouns.subject }}]",
+   "inputs": {
+    "persona": {
+     "name": "Ilya",
+     "pronouns": null
+    }
+   },
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "root.persona_pronouns",
+   "template": "{{ persona.pronouns.subject }}",
+   "inputs": {
+    "persona": {
+     "pronouns": {
+      "subject": "they"
+     }
+    }
+   },
+   "expect": {
+    "output": "they"
+   }
+  },
+  {
+   "id": "root.gen_model_history_time_group",
+   "template": "{{ gen.type }} {{ model.prefill }} {{ history.count }} {{ time.weekday }} {{ group.members }}",
+   "inputs": {
+    "gen": {
+     "type": "swipe"
+    },
+    "model": {
+     "prefill": true
+    },
+    "history": {
+     "count": 4
+    },
+    "time": {
+     "weekday": "Tuesday"
+    },
+    "group": {
+     "members": [
+      "A",
+      "B"
+     ]
+    }
+   },
+   "expect": {
+    "output": "swipe true 4 Tuesday A, B"
+   }
+  },
+  {
+   "id": "root.member_of_string",
+   "template": "[{{ user.name }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.member_of_number",
+   "template": "[{{ (1).x }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.member_on_null_literal",
+   "template": "[{{ null.x }}]",
+   "note": "§7.2: postfix does not apply to literals; '.x on null' (§7.3) is about null values",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.member_on_true_literal",
+   "template": "[{{ true.x }}]",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.reserved_word_member",
+   "template": "{{ opt.in }}/{{ opt.not }}",
+   "inputs": {
+    "opt": {
+     "in": "yes",
+     "not": "no"
+    }
+   },
+   "expect": {
+    "output": "yes/no"
+   }
+  },
+  {
+   "id": "root.index_string_key",
+   "template": "{{ global['key with space'] }}",
+   "inputs": {
+    "global": {
+     "key with space": "v"
+    }
+   },
+   "expect": {
+    "output": "v"
+   }
+  },
+  {
+   "id": "root.index_list",
+   "template": "{{ global.l[0] }}{{ global.l[-1] }}[{{ global.l[5] }}][{{ global.l[-9] }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "expect": {
+    "output": "ac[][]"
+   }
+  },
+  {
+   "id": "root.index_list_numeric_string",
+   "template": "{{ global.l['1'] }}",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "output": "b"
+   }
+  },
+  {
+   "id": "root.index_list_signed_numeric_string",
+   "template": "{{ global.l['+1'] }}{{ global.l['-1'] }}",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "expect": {
+    "output": "bc"
+   }
+  },
+  {
+   "id": "root.index_list_fraction",
+   "template": "[{{ global.l[0.5] }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      "a"
+     ]
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.index_map_number",
+   "template": "[{{ global.m[1] }}]",
+   "inputs": {
+    "global": {
+     "m": {
+      "1": "x"
+     }
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.index_on_string_literal",
+   "template": "[{{ 'abc'[0] }}]",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.index_string_value",
+   "template": "[{{ global.s[0] }}]",
+   "inputs": {
+    "global": {
+     "s": "abc"
+    }
+   },
+   "note": "indexing a string value: null + logic.type (§7.3); the literal form is a parse error",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.index_null",
+   "template": "[{{ global.none[0] }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "root.index_computed",
+   "template": "{{ global.m[global.k ~ '2'] }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a2": "hit"
+     },
+     "k": "a"
+    }
+   },
+   "expect": {
+    "output": "hit"
+   }
+  },
+  {
+   "id": "root.proto_key_is_data",
+   "template": "{{ global.m.__proto__ }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "__proto__": "data"
+     }
+    }
+   },
+   "note": "'__proto__' is not a name (leading underscore): it must be read with [...]",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.proto_key_index",
+   "template": "{{ global.m['__proto__'] }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "__proto__": "data"
+     }
+    }
+   },
+   "expect": {
+    "output": "data"
+   }
+  },
+  {
+   "id": "root.inherited_key_absent",
+   "template": "[{{ global.m['constructor'] }}][{{ 'toString' in global.m }}]",
+   "inputs": {
+    "global": {
+     "m": {}
+    }
+   },
+   "expect": {
+    "output": "[][false]"
+   }
+  },
+  {
+   "id": "root.source_in_wrapper",
+   "template": "<s>{{ source }}</s>",
+   "inputs": {
+    "source": "text"
+   },
+   "check": {
+    "kind": "template",
+    "wrapper": true
+   },
+   "expect": {
+    "output": "<s>text</s>"
+   }
+  },
+  {
+   "id": "root.source_outside_wrapper",
+   "template": "{{ source }}",
+   "check": {
+    "kind": "template",
+    "wrapper": false
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      },
+      "data": {
+       "check": "source_outside_wrapper"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.whole_chat",
+   "template": "{{ chat }}",
+   "inputs": {
+    "chat": {
+     "b": 2,
+     "a": "x"
+    }
+   },
+   "expect": {
+    "output": "{\"a\":\"x\",\"b\":2}"
+   }
+  },
+  {
+   "id": "root.chat_reads_staged",
+   "template": "{{#set chat.mood = 'busy'}}{{ chat.mood }}",
+   "inputs": {
+    "chat": {
+     "mood": "quiet"
+    }
+   },
+   "expect": {
+    "output": "busy",
+    "writes": [
+     {
+      "target": "chat.mood",
+      "value": "busy",
+      "staged": true
+     }
+    ],
+    "chat_after": {
+     "mood": "busy"
+    }
+   }
+  },
+  {
+   "id": "root.turn_default_null",
+   "template": "[{{ turn.never_set }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "root.turn_from_store",
+   "template": "{{ turn.line }}",
+   "inputs": {
+    "turn": {
+     "line": "from an earlier block"
+    }
+   },
+   "expect": {
+    "output": "from an earlier block"
+   }
+  },
+  {
+   "id": "parse.unknown_root",
+   "template": "{{ foo }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unknown_root_case",
+   "template": "{{ Opt.x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.loop_outside_each",
+   "template": "{{ loop.index }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unknown_root_second_line",
+   "template": "ok\n  {{ foo.bar }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 2,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.two_errors_in_one_tag",
+   "template": "{{ foo ~ bar }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.dangling_plus",
+   "template": "{{ 1 + }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.two_numbers",
+   "template": "{{ 1 2 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.double_dot",
+   "template": "{{ opt..x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unclosed_list",
+   "template": "{{ [1, 2 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unclosed_call",
+   "template": "{{ len( }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.two_strings",
+   "template": "{{ 'a' 'b' }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.bang",
+   "template": "{{ ! x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.assignment",
+   "template": "{{ chat.x = 1 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.leading_dot_number",
+   "template": "{{ .5 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.trailing_dot_number",
+   "template": "{{ 1. }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unary_plus",
+   "template": "{{ +1 }}",
+   "note": "the grammar has unary '-' only; a leading '+' belongs to numeric strings",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.exponent",
+   "template": "{{ 1e5 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.underscore_name",
+   "template": "{{ _x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.empty_parens",
+   "template": "{{ () }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.trailing_comma",
+   "template": "{{ [1,] }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.ternary_without_else",
+   "template": "{{ true ? 1 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 12
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.keyword_as_value",
+   "template": "{{ in }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.not_alone",
+   "template": "{{ not }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.double_equals_set",
+   "template": "{{ 1 === 1 }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.assignment_unknown_root",
+   "template": "{{ y = 1 }}",
+   "note": "unknown root y, then '=' is unexpected",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.member_on_number_literal",
+   "template": "[{{ 1.x }}]",
+   "note": "§7.2: '1.x is a parse error'",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.member_on_fraction_literal",
+   "template": "{{ 1.5.x }}",
+   "note": "'1.5' is one number literal; the second '.' is a postfix on it",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.index_on_number_literal",
+   "template": "{{ 1[0] }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.member_on_string_literal",
+   "template": "{{ 'ab'.x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.member_on_false_literal",
+   "template": "{{ false.x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.index_on_null_literal",
+   "template": "{{ null[0] }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "expr.index_on_list_literal",
+   "template": "{{ [1, 2][0] }}|{{ ['a', 'b'][-1] }}|{{ [[1, 2]][0][1] }}",
+   "note": "§7.2: postfix applies to lists; a list is not a literal in the grammar",
+   "expect": {
+    "output": "1|b|2"
+   }
+  },
+  {
+   "id": "expr.postfix_on_parenthesised_literal",
+   "template": "[{{ ('ab').x }}][{{ ([1, 2])[1] }}]",
+   "note": "parentheses make postfix legal (§7.2); '.x' on a string value is null + logic.type (§7.3)",
+   "expect": {
+    "output": "[][2]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "if.true",
+   "template": "{{#if true}}yes{{/if}}",
+   "expect": {
+    "output": "yes"
+   }
+  },
+  {
+   "id": "if.false",
+   "template": "[{{#if false}}yes{{/if}}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "if.else",
+   "template": "{{#if 0}}a{{#else}}b{{/if}}",
+   "expect": {
+    "output": "b"
+   }
+  },
+  {
+   "id": "if.elif_chain",
+   "template": "{{#if global.n == 1}}one{{#elif global.n == 2}}two{{#elif global.n == 3}}three{{#else}}many{{/if}}",
+   "inputs": {
+    "global": {
+     "n": 3
+    }
+   },
+   "expect": {
+    "output": "three"
+   }
+  },
+  {
+   "id": "if.elif_first_true_wins",
+   "template": "{{#if false}}a{{#elif true}}b{{#elif true}}c{{/if}}",
+   "expect": {
+    "output": "b"
+   }
+  },
+  {
+   "id": "if.paren_head",
+   "template": "{{#if(true)}}x{{/if}}",
+   "expect": {
+    "output": "x"
+   }
+  },
+  {
+   "id": "if.nested",
+   "template": "{{#if true}}a{{#if false}}b{{#else}}c{{/if}}d{{/if}}",
+   "expect": {
+    "output": "acd"
+   }
+  },
+  {
+   "id": "if.untaken_branch_no_warning",
+   "template": "{{#if false}}{{ 1 / 0 }}{{/if}}ok",
+   "expect": {
+    "output": "ok"
+   }
+  },
+  {
+   "id": "if.untaken_branch_no_write",
+   "template": "{{#if false}}{{#set chat.v = 1}}{{/if}}[{{ chat.v }}]",
+   "inputs": {
+    "chat": {
+     "v": 0
+    }
+   },
+   "expect": {
+    "output": "[0]",
+    "writes": [],
+    "chat_after": {
+     "v": 0
+    }
+   }
+  },
+  {
+   "id": "if.untaken_elif_no_draw",
+   "template": "{{#if true}}a{{#elif random(true)}}b{{/if}}",
+   "expect": {
+    "output": "a",
+    "draws": 0
+   }
+  },
+  {
+   "id": "if.condition_draws_when_evaluated",
+   "template": "{{#if false}}a{{#elif random(true, false)}}b{{#else}}c{{/if}}",
+   "note": "draw 0 u=0.7416 → index floor(1.48)=1 → false? no: [true,false][1] = false → else",
+   "expect": {
+    "output": "c",
+    "draws": 1
+   }
+  },
+  {
+   "id": "parse.if_empty",
+   "template": "{{#if}}x{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.else_outside_if",
+   "template": "{{#else}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.endif_without_if",
+   "template": "a{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.if_never_closed",
+   "template": "{{#if true}}x",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.elif_after_else",
+   "template": "{{#if a}}{{#else}}{{#elif b}}{{/if}}",
+   "note": "a and b are unknown roots; the misplaced elif is reported too",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 19
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 27
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.elif_after_else_known_roots",
+   "template": "{{#if true}}{{#else}}{{#elif false}}{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 22
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.else_with_expr",
+   "template": "{{#if true}}{{#else true}}{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.endif_with_expr",
+   "template": "{{#if true}}{{/if true}}",
+   "note": "diagnostics are sorted by position",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.mismatched_close",
+   "template": "{{#if true}}{{/each}}{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unknown_tag",
+   "template": "{{#unless x}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.empty_tag",
+   "template": "a{{}}b",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.blank_tag",
+   "template": "a{{  }}b",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unclosed_tag",
+   "template": "a {{ x",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unterminated_string_in_tag",
+   "template": "{{ 'abc }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "each.list",
+   "template": "{{#each x in [1, 2, 3]}}{{ x }};{{/each}}",
+   "expect": {
+    "output": "1;2;3;"
+   }
+  },
+  {
+   "id": "each.loop_vars",
+   "template": "{{#each x in ['a', 'b', 'c']}}{{ loop.index }}{{ loop.first ? 'F' : '' }}{{ loop.last ? 'L' : '' }}/{{ loop.length }} {{/each}}",
+   "expect": {
+    "output": "0F/3 1/3 2L/3 "
+   }
+  },
+  {
+   "id": "each.join_idiom",
+   "template": "{{#each m in opt.muses}}{{ m }}{{ loop.last ? '' : ' and ' }}{{/each}}",
+   "inputs": {
+    "opt": {
+     "muses": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "expect": {
+    "output": "a and b and c"
+   }
+  },
+  {
+   "id": "each.map_values_in_key_order",
+   "template": "{{#each v in global.m}}{{ v }}{{/each}}",
+   "inputs": {
+    "global": {
+     "m": {
+      "b": 2,
+      "a": 1,
+      "B": 3
+     }
+    }
+   },
+   "expect": {
+    "output": "312"
+   }
+  },
+  {
+   "id": "each.map_values_utf16_order",
+   "template": "{{#each v in global.m}}{{ v }}{{/each}}",
+   "inputs": {
+    "global": {
+     "m": {
+      "😀": "astral",
+      "｡": "bmp"
+     }
+    }
+   },
+   "note": "#each follows keys() order, UTF-16 units: U+1F600 (D83D…) before U+FF61",
+   "expect": {
+    "output": "astralbmp"
+   }
+  },
+  {
+   "id": "each.empty_list",
+   "template": "[{{#each x in []}}{{ x }}{{/each}}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "each.null",
+   "template": "[{{#each x in global.none}}{{ x }}{{/each}}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "each.string",
+   "template": "[{{#each x in 'abc'}}{{ x }}{{/each}}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "each.nested_loop_shadows_loop",
+   "template": "{{#each a in [1, 2]}}{{#each b in ['x', 'y']}}{{ a }}{{ b }}{{ loop.index }} {{/each}}{{ loop.index }}|{{/each}}",
+   "expect": {
+    "output": "1x0 1y1 0|2x0 2y1 1|"
+   }
+  },
+  {
+   "id": "each.same_name_shadows",
+   "template": "{{#each x in [[1, 2]]}}{{#each x in x}}{{ x }}{{/each}}{{/each}}",
+   "expect": {
+    "output": "12"
+   }
+  },
+  {
+   "id": "each.var_out_of_scope",
+   "template": "{{#each x in [1]}}{{/each}}{{ x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 31
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "each.counts_iterations",
+   "template": "{{#each x in global.l}}{{/each}}ok",
+   "inputs": {
+    "global": {
+     "l": {
+      "$range": 10000
+     }
+    }
+   },
+   "expect": {
+    "output": "ok"
+   }
+  },
+  {
+   "id": "parse.each_reserved_name",
+   "template": "{{#each in in [1]}}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_root_name",
+   "template": "{{#each opt in [1]}}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_loop_name",
+   "template": "{{#each loop in [1]}}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_bad_form",
+   "template": "{{#each x of [1]}}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_missing_list",
+   "template": "{{#each x in }}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_never_closed",
+   "template": "{{#each x in [1]}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.turn",
+   "template": "{{#set turn.x = 1 + 1}}{{ turn.x }}",
+   "expect": {
+    "output": "2",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": 2,
+      "staged": false
+     }
+    ],
+    "turn_after": {
+     "x": 2
+    }
+   }
+  },
+  {
+   "id": "set.chat_staged",
+   "template": "{{#set chat.visits = chat.visits + 1}}{{ chat.visits }}",
+   "inputs": {
+    "chat": {
+     "visits": 2
+    }
+   },
+   "check": {
+    "kind": "template",
+    "chatVars": [
+     "visits"
+    ]
+   },
+   "expect": {
+    "output": "3",
+    "writes": [
+     {
+      "target": "chat.visits",
+      "value": 3,
+      "staged": true
+     }
+    ],
+    "chat_after": {
+     "visits": 3
+    }
+   }
+  },
+  {
+   "id": "set.order_of_writes",
+   "template": "{{#set turn.a = 1}}{{#set chat.b = 2}}{{#set turn.a = 3}}",
+   "expect": {
+    "output": "",
+    "writes": [
+     {
+      "target": "turn.a",
+      "value": 1
+     },
+     {
+      "target": "chat.b",
+      "value": 2
+     },
+     {
+      "target": "turn.a",
+      "value": 3
+     }
+    ],
+    "chat_after": {
+     "b": 2
+    },
+    "turn_after": {
+     "a": 3
+    }
+   }
+  },
+  {
+   "id": "set.nested_key_creates_maps",
+   "template": "{{#set chat.m.a.b = 1}}{{ chat.m }}",
+   "expect": {
+    "output": "{\"a\":{\"b\":1}}",
+    "writes": [
+     {
+      "target": "chat.m.a.b",
+      "value": 1
+     }
+    ],
+    "chat_after": {
+     "m": {
+      "a": {
+       "b": 1
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "set.nested_key_keeps_siblings",
+   "template": "{{#set chat.m.k = 'v'}}{{ chat.m }}",
+   "inputs": {
+    "chat": {
+     "m": {
+      "j": 1
+     }
+    }
+   },
+   "expect": {
+    "output": "{\"j\":1,\"k\":\"v\"}",
+    "chat_after": {
+     "m": {
+      "j": 1,
+      "k": "v"
+     }
+    }
+   }
+  },
+  {
+   "id": "set.nested_key_digit_segment",
+   "template": "{{#set chat.m.0 = 'v'}}{{ chat.m['0'] }}",
+   "expect": {
+    "output": "v"
+   }
+  },
+  {
+   "id": "set.nested_key_non_map",
+   "template": "{{#set chat.m.k = 1}}{{ chat.m }}",
+   "inputs": {
+    "chat": {
+     "m": [
+      1
+     ]
+    }
+   },
+   "expect": {
+    "output": "1",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ],
+    "writes": [],
+    "chat_after": {
+     "m": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "set.nested_does_not_mutate_reads",
+   "template": "{{#set turn.a = global.m}}{{#set turn.a.k = 2}}{{ global.m }}|{{ turn.a }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "k": 1
+     }
+    }
+   },
+   "expect": {
+    "output": "{\"k\":1}|{\"k\":2}"
+   }
+  },
+  {
+   "id": "set.declared_type_mismatch_stored",
+   "template": "{{#set chat.visits = 'many'}}{{ chat.visits }}",
+   "inputs": {
+    "chatTypes": {
+     "visits": "number"
+    },
+    "chat": {
+     "visits": 1
+    }
+   },
+   "expect": {
+    "output": "many",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ],
+    "chat_after": {
+     "visits": "many"
+    }
+   }
+  },
+  {
+   "id": "set.declared_type_null_fits",
+   "template": "{{#set chat.mood = null}}[{{ chat.mood }}]",
+   "inputs": {
+    "chatTypes": {
+     "mood": "text"
+    }
+   },
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "set.declared_turn_type",
+   "template": "{{#set turn.n = 'x'}}",
+   "inputs": {
+    "turnTypes": {
+     "n": "number"
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.block_trimmed_string",
+   "template": "{{#set turn.x}}  hi {{ 1 }}  {{/set}}[{{ turn.x }}]",
+   "expect": {
+    "output": "[hi 1]",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "hi 1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.block_is_string",
+   "template": "{{#set turn.n}}5{{/set}}{{ turn.n == 5 }}/{{ turn.n ~ '' }}",
+   "expect": {
+    "output": "true/5",
+    "writes": [
+     {
+      "target": "turn.n",
+      "value": "5"
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.block_with_loop",
+   "template": "{{#set turn.l}}{{#each x in [1, 2]}}{{ x }},{{/each}}{{/set}}{{ turn.l }}",
+   "expect": {
+    "output": "1,2,"
+   }
+  },
+  {
+   "id": "set.block_nested_in_if",
+   "template": "{{#if true}}{{#set turn.x}}a{{/set}}{{/if}}{{ turn.x }}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "set.block_output_not_in_block",
+   "template": "a{{#set turn.x}}hidden{{/set}}b",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "set.inline_value_is_value",
+   "template": "{{#set turn.l = [1, 2]}}{{ len(turn.l) }}",
+   "expect": {
+    "output": "2",
+    "writes": [
+     {
+      "target": "turn.l",
+      "value": [
+       1,
+       2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_read_only_root",
+   "template": "{{#set opt.x = 1}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_global",
+   "template": "{{#set global.x = 1}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_unknown_root",
+   "template": "{{#set foo.x = 1}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_whole_turn",
+   "template": "{{#set turn = 1}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_double_equals",
+   "template": "{{#set turn.x == 1}}{{/set}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 15
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_no_value",
+   "template": "{{#set turn.x = }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 16
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_no_target",
+   "template": "{{#set}}{{/set}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_loop_var",
+   "template": "{{#each x in [1]}}{{#set x = 2}}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 26
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_undeclared_chat",
+   "template": "{{#set chat.other = 1}}",
+   "check": {
+    "kind": "template",
+    "chatVars": [
+     "visits"
+    ]
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      },
+      "data": {
+       "check": "undeclared_chat_variable"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_block_never_closed",
+   "template": "{{#set turn.x}}abc",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.endset_without_set",
+   "template": "{{/set}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "comment.inline",
+   "template": "a{{// a note }}b",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "comment.quote_inside",
+   "template": "a{{// it's fine }}b",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "comment.ends_at_first_close",
+   "template": "{{// '}}' }}",
+   "expect": {
+    "output": "' }}"
+   }
+  },
+  {
+   "id": "comment.tilde",
+   "template": "a  {{~// note ~}}  b",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "comment.with_spaces",
+   "template": "a{{ // spaced }}b",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "comment.braces_inside",
+   "template": "a{{// {{ x }}b",
+   "note": "the comment ends at the first }}",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "raw.literal",
+   "template": "{{#raw}}{{name}} {{#if x}}{{/raw}}",
+   "expect": {
+    "output": "{{name}} {{#if x}}"
+   }
+  },
+  {
+   "id": "raw.lantern",
+   "template": "quote it like this: {{#raw}}{{name}}{{/raw}}.",
+   "expect": {
+    "output": "quote it like this: {{name}}."
+   }
+  },
+  {
+   "id": "raw.first_close_ends",
+   "template": "{{#raw}}a{{/raw}}b{{/raw}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 19
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "raw.never_closed",
+   "template": "{{#raw}}abc",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "raw.close_alone",
+   "template": "{{/raw}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "raw.content_untouched_by_tilde",
+   "template": "x  {{~#raw~}}  a  {{~/raw~}}  y",
+   "expect": {
+    "output": "x  a  y"
+   }
+  },
+  {
+   "id": "raw.tilde_variants_close",
+   "template": "{{#raw}}a{{~ /raw }}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "raw.with_extra",
+   "template": "{{#raw x}}{{/raw}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.standalone_if",
+   "template": "a\n{{#if true}}\nb\n{{/if}}\nc",
+   "expect": {
+    "output": "a\nb\nc"
+   }
+  },
+  {
+   "id": "ws.standalone_if_false",
+   "template": "a\n{{#if false}}\nb\n{{/if}}\nc",
+   "expect": {
+    "output": "a\nc"
+   }
+  },
+  {
+   "id": "ws.standalone_indented",
+   "template": "a\n  {{#if true}}  \nb\n\t{{/if}}\nc",
+   "expect": {
+    "output": "a\nb\nc"
+   }
+  },
+  {
+   "id": "ws.standalone_else_elif",
+   "template": "{{#if false}}\nA\n{{#elif true}}\nB\n{{#else}}\nC\n{{/if}}\n",
+   "expect": {
+    "output": "B\n"
+   }
+  },
+  {
+   "id": "ws.standalone_two_tags",
+   "template": "a\n{{#if true}}{{#if true}}\nb\n{{/if}}{{/if}}\nc",
+   "expect": {
+    "output": "a\nb\nc"
+   }
+  },
+  {
+   "id": "ws.standalone_comment",
+   "template": "a\n{{// note }}\nb",
+   "expect": {
+    "output": "a\nb"
+   }
+  },
+  {
+   "id": "ws.standalone_inline_set",
+   "template": "a\n{{#set turn.x = 1}}\nb",
+   "expect": {
+    "output": "a\nb"
+   }
+  },
+  {
+   "id": "ws.standalone_each",
+   "template": "{{#each x in [1, 2]}}\n- {{ x }}\n{{/each}}\n",
+   "expect": {
+    "output": "- 1\n- 2\n"
+   }
+  },
+  {
+   "id": "ws.block_set_standalone",
+   "template": "A\n{{#set turn.x}}\nhi\n{{/set}}\nB",
+   "expect": {
+    "output": "A\nB",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_standalone_tilde_left",
+   "template": "A\n{{~#set turn.x}}\nhi\n{{/set}}\nB",
+   "note": "standalone lines go first, then '~' takes the remaining line break before the tag",
+   "expect": {
+    "output": "AB",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_standalone_tilde_right",
+   "template": "A\n{{#set turn.x}}\nhi\n{{/set~}}\n\nB",
+   "note": "without '~' the empty line would stay: 'A\\n\\nB'",
+   "expect": {
+    "output": "A\nB",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_standalone_multiline",
+   "template": "{{#set turn.x}}\none\ntwo\n{{/set}}\n[{{ turn.x }}]",
+   "expect": {
+    "output": "[one\ntwo]",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "one\ntwo"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_standalone_body_tags",
+   "template": "{{#set turn.x}}\n{{ 'a' }}\n{{/set}}\n[{{ turn.x }}]",
+   "note": "the body line holds an output tag, so only the two set lines are standalone",
+   "expect": {
+    "output": "[a]",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "a"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_standalone_indented_crlf",
+   "template": "A\r\n  {{#set turn.x}}\t\r\n  hi\r\n {{/set}}\r\nB",
+   "expect": {
+    "output": "A\r\nB",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_with_text_not_standalone",
+   "template": "A\n{{#set turn.x}}hi\n{{/set}} B",
+   "note": "text on the same line makes both lines non-standalone; the body 'hi\\n' is trimmed",
+   "expect": {
+    "output": "A\n B",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.block_set_with_raw_not_standalone",
+   "template": "A\n{{#set turn.x}}{{#raw}}r{{/raw}}{{/set}}\nB",
+   "note": "#raw tags make a line non-standalone, also inside a block #set",
+   "expect": {
+    "output": "A\n\nB",
+    "writes": [
+     {
+      "target": "turn.x",
+      "value": "r"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.raw_not_standalone",
+   "template": "A\n{{#raw}}{{/raw}}\nB",
+   "expect": {
+    "output": "A\n\nB"
+   }
+  },
+  {
+   "id": "ws.output_not_standalone",
+   "template": "A\n{{ '' }}\nB",
+   "expect": {
+    "output": "A\n\nB"
+   }
+  },
+  {
+   "id": "ws.text_and_tag_not_standalone",
+   "template": "A {{#if true}}\nB{{/if}}",
+   "expect": {
+    "output": "A \nB"
+   }
+  },
+  {
+   "id": "ws.crlf",
+   "template": "a\r\n{{#if true}}\r\nb\r\n{{/if}}\r\nc",
+   "expect": {
+    "output": "a\r\nb\r\nc"
+   }
+  },
+  {
+   "id": "ws.cr_only",
+   "template": "a\r{{#if true}}\rb\r{{/if}}\rc",
+   "expect": {
+    "output": "a\rb\rc"
+   }
+  },
+  {
+   "id": "ws.first_line",
+   "template": "{{#if true}}\na{{/if}}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "ws.last_line_no_break",
+   "template": "{{#if true}}\na\n{{/if}}",
+   "expect": {
+    "output": "a\n"
+   }
+  },
+  {
+   "id": "ws.only_standalone",
+   "template": "{{#if true}}\n{{/if}}\n",
+   "expect": {
+    "output": ""
+   }
+  },
+  {
+   "id": "ws.nbsp_is_whitespace",
+   "template": " {{#if true}}\nx{{/if}}",
+   "expect": {
+    "output": "x"
+   }
+  },
+  {
+   "id": "ws.no_trim_without_tilde",
+   "template": "  {{ 'x' }}  ",
+   "expect": {
+    "output": "  x  "
+   }
+  },
+  {
+   "id": "ws.tilde_both",
+   "template": "a  {{~ 'x' ~}}  b",
+   "expect": {
+    "output": "axb"
+   }
+  },
+  {
+   "id": "ws.tilde_eats_line_breaks",
+   "template": "a\n\n {{~ 'x' }}",
+   "expect": {
+    "output": "ax"
+   }
+  },
+  {
+   "id": "ws.tilde_control_tags",
+   "template": "a {{~#if true~}} b {{~/if~}} c",
+   "expect": {
+    "output": "abc"
+   }
+  },
+  {
+   "id": "ws.tilde_stops_at_tag",
+   "template": "a  {{#set turn.x = 1}}  {{~ 'y' }}",
+   "expect": {
+    "output": "a  y"
+   }
+  },
+  {
+   "id": "ws.tilde_stops_at_raw",
+   "template": "{{#raw}} r {{/raw}}  {{~ 'x' }}",
+   "expect": {
+    "output": " r x"
+   }
+  },
+  {
+   "id": "ws.raw_close_tilde",
+   "template": "{{#raw}}r{{/raw~}}   x",
+   "expect": {
+    "output": "rx"
+   }
+  },
+  {
+   "id": "ws.standalone_then_tilde_left",
+   "template": "A\n{{~#if true}}\nB{{/if}}",
+   "expect": {
+    "output": "AB"
+   }
+  },
+  {
+   "id": "ws.standalone_then_tilde_right",
+   "template": "A\n{{#if true~}}\n\nB{{/if}}",
+   "expect": {
+    "output": "A\nB"
+   }
+  },
+  {
+   "id": "ws.raw_content_untouched_by_standalone",
+   "template": "{{#if true}}\n{{#raw}}\n  {{/raw}}\n{{/if}}",
+   "expect": {
+    "output": "\n  \n"
+   }
+  },
+  {
+   "id": "ws.lantern_setup",
+   "template": "{{#set turn.m}}{{#each m in ['a', 'b']}}{{ m }}{{ loop.last ? '' : ' and ' }}{{/each}}{{/set}}\n{{#if true}}\n{{#set chat.visits = chat.visits + 1}}\n{{/if}}",
+   "inputs": {
+    "chat": {
+     "visits": 2
+    }
+   },
+   "expect": {
+    "output": "\n",
+    "chat_after": {
+     "visits": 3
+    },
+    "turn_after": {
+     "m": "a and b"
+    }
+   }
+  },
+  {
+   "id": "ws.lantern_main",
+   "template": "You write {{ char }}.\n{{#if turn.muse_line}}\nThe narration listens to {{ turn.muse_line }}.\n{{/if}}",
+   "inputs": {
+    "turn": {
+     "muse_line": "The Cook"
+    }
+   },
+   "expect": {
+    "output": "You write Mara.\nThe narration listens to The Cook.\n"
+   }
+  },
+  {
+   "id": "ws.multiline_tag_standalone",
+   "template": "a\n{{#if true and\n  true}}\nb{{/if}}",
+   "expect": {
+    "output": "a\nb"
+   }
+  },
+  {
+   "id": "fn.len",
+   "template": "{{ len('héllo') }} {{ len('\\u{1F600}') }} {{ len([1, 2]) }} {{ len(global.m) }} {{ len(null) }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": 1,
+      "b": 2
+     }
+    }
+   },
+   "expect": {
+    "output": "5 1 2 2 0"
+   }
+  },
+  {
+   "id": "fn.len_number",
+   "template": "[{{ len(5) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.len_bool",
+   "template": "[{{ len(true) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.lower_upper",
+   "template": "{{ lower('ÀB') }} {{ upper('straße') }}",
+   "expect": {
+    "output": "àb STRASSE"
+   }
+  },
+  {
+   "id": "fn.lower_locale_independent",
+   "template": "{{ lower('İ') }}",
+   "expect": {
+    "output": "i̇"
+   }
+  },
+  {
+   "id": "fn.lower_number",
+   "template": "[{{ lower(5) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.trim",
+   "template": "[{{ trim('  a \\n') }}][{{ trim(' a　') }}]",
+   "expect": {
+    "output": "[a][a]"
+   }
+  },
+  {
+   "id": "fn.trim_null",
+   "template": "[{{ trim(global.none) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.contains",
+   "template": "{{ contains('hello', 'ell') }} {{ contains('a', '') }} {{ contains('a', 'b') }}",
+   "expect": {
+    "output": "true true false"
+   }
+  },
+  {
+   "id": "fn.contains_number",
+   "template": "[{{ contains(1, '1') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.starts_ends",
+   "template": "{{ starts_with('abc', 'ab') }} {{ ends_with('abc', 'bc') }} {{ ends_with('abc', 'b') }}",
+   "expect": {
+    "output": "true true false"
+   }
+  },
+  {
+   "id": "fn.replace",
+   "template": "{{ replace('a.b.c', '.', '-') }}",
+   "expect": {
+    "output": "a-b-c"
+   }
+  },
+  {
+   "id": "fn.replace_grows",
+   "template": "{{ replace('aaa', 'a', 'aa') }}",
+   "expect": {
+    "output": "aaaaaa"
+   }
+  },
+  {
+   "id": "fn.replace_empty_find",
+   "template": "{{ replace('abc', '', 'x') }}",
+   "expect": {
+    "output": "abc"
+   }
+  },
+  {
+   "id": "fn.replace_dollar_literal",
+   "template": "{{ replace('abc', 'b', '$&') }}",
+   "expect": {
+    "output": "a$&c"
+   }
+  },
+  {
+   "id": "fn.replace_type",
+   "template": "[{{ replace(1, '1', '2') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_basic",
+   "template": "{{ matches('abc', '^a') }} {{ matches('abc', 'B') }} {{ matches('a1', '\\\\d') }}",
+   "expect": {
+    "output": "true false true"
+   }
+  },
+  {
+   "id": "fn.matches_unicode_flag",
+   "template": "{{ matches('\\u{1F600}', '^.$') }}",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "fn.matches_es_whitespace",
+   "template": "{{ matches(' ', '^\\\\s$') }} {{ matches('x　', '\\\\S\\\\s') }}",
+   "expect": {
+    "output": "true true"
+   }
+  },
+  {
+   "id": "fn.matches_dot_no_newline",
+   "template": "{{ matches('a\\nb', 'a.b') }} {{ matches('a\\nb', 'a[^]b') }}",
+   "expect": {
+    "output": "false true"
+   }
+  },
+  {
+   "id": "fn.matches_escapes",
+   "template": "{{ matches('A', '\\\\u{41}') }} {{ matches('é', '\\\\p{L}') }} {{ matches('ab', '(?<n>a)b') }}",
+   "expect": {
+    "output": "true true true"
+   }
+  },
+  {
+   "id": "fn.matches_dollar_end_only",
+   "template": "{{ matches('a\\n', 'a$') }}",
+   "expect": {
+    "output": "false"
+   }
+  },
+  {
+   "id": "parse.matches_literal_lookahead",
+   "template": "{{ matches('x', '(?=x)') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_backreference",
+   "template": "{{ matches('aa', '(a)\\\\1') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_lookbehind",
+   "template": "{{ matches('ab', '(?<=a)b') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_not_portable",
+   "template": "{{ matches('aa', '(?:a+){2}') }}",
+   "note": "a literal pattern must be portable (§7.5, §10.4 rule 2: a group with an unbounded quantifier repeated by a quantifier whose maximum is greater than 1)",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_quantifier_too_large",
+   "template": "{{ matches('a', 'a{1000001}') }}",
+   "note": "a literal pattern may have no number above 1,000 in a braced quantifier (§7.5); 1,000,001 also breaks §10.4 rule 4",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_invalid",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "["
+    }
+   },
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      },
+      "data": {
+       "reason": "invalid"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_lookahead",
+   "template": "{{ matches('x', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "(?=x)"
+    }
+   },
+   "note": "a computed pattern is checked at run time: not allowed gives false + logic.type (§7.5)",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_backreference",
+   "template": "{{ matches('aa', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "(a)\\1"
+    }
+   },
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_not_portable",
+   "template": "{{ matches('aaaa', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "(?:a+){2}"
+    }
+   },
+   "note": "a computed pattern must be portable too, checked at run time: false + logic.type (§7.5, §10.4 rule 2)",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_quantifier_too_large",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "a{1000001}"
+    }
+   },
+   "note": "a computed pattern is checked at run time: false + logic.type (§7.5: no number above 1,000; 1,000,001 also breaks §10.4 rule 4)",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_valid",
+   "template": "{{ matches('cook', '^' ~ global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "co+k"
+    }
+   },
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "fn.matches_type",
+   "template": "[{{ matches(1, 'x') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_invalid",
+   "template": "{{ matches('a', '[') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_inline_flag",
+   "template": "{{ matches('A', '(?i)a') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.split",
+   "template": "{{ split('a,b,c', ',') }}|{{ len(split('a,b', ',')) }}|{{ len(split('', ',')) }}",
+   "expect": {
+    "output": "a, b, c|2|1"
+   }
+  },
+  {
+   "id": "fn.split_code_points",
+   "template": "{{ len(split('\\u{1F600}a', '')) }}",
+   "expect": {
+    "output": "2"
+   }
+  },
+  {
+   "id": "fn.split_type",
+   "template": "[{{ split(1, ',') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.join",
+   "template": "{{ join(['a', 1, true, null], '-') }}|{{ join([], ',') }}|{{ join([[1, 2], 'x'], ';') }}",
+   "expect": {
+    "output": "a-1-true-||1, 2;x"
+   }
+  },
+  {
+   "id": "fn.join_type",
+   "template": "[{{ join('ab', ',') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.number",
+   "template": "{{ number('42') + 1 }} {{ number('4.50') }} {{ number(3) }}",
+   "expect": {
+    "output": "43 4.5 3"
+   }
+  },
+  {
+   "id": "fn.number_not_numeric_is_null",
+   "template": "[{{ number('x') }}{{ number(true) }}{{ number(' 1') }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "fn.number_signed",
+   "template": "{{ number('+3') }} {{ number('-0.5') }} {{ number('+3') + 1 }} [{{ number('+') }}{{ number('+-1') }}{{ number('+.5') }}{{ number('++1') }}]",
+   "expect": {
+    "output": "3 -0.5 4 []"
+   }
+  },
+  {
+   "id": "fn.number_non_finite",
+   "template": "[{{ number(global.s) }}]/{{ number(global.f) > 0 }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "9",
+       400
+      ]
+     },
+     "f": {
+      "$repeat": [
+       "9",
+       300
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "[]/true"
+   }
+  },
+  {
+   "id": "fn.text",
+   "template": "{{ text(1.0) }}|{{ text([1, 'a']) }}|{{ text(null) }}|{{ len(text(12)) }}",
+   "expect": {
+    "output": "1|1, a||2"
+   }
+  },
+  {
+   "id": "fn.round_half_away",
+   "template": "{{ round(2.5) }} {{ round(-2.5) }} {{ round(0.5) }} {{ round(1.4) }}",
+   "expect": {
+    "output": "3 -3 1 1"
+   }
+  },
+  {
+   "id": "fn.round_digits",
+   "template": "{{ round(1234.5678, 2) }} {{ round(2.675, 2) }} {{ round(1.005, 2) }}",
+   "note": "2.675 and 1.005 are just below the tie in binary",
+   "expect": {
+    "output": "1234.57 2.67 1"
+   }
+  },
+  {
+   "id": "fn.round_negative_digits",
+   "template": "{{ round(1250, -2) }} {{ round(-1250, -2) }} {{ round(1249, -2) }}",
+   "expect": {
+    "output": "1300 -1300 1200"
+   }
+  },
+  {
+   "id": "fn.round_numeric_string",
+   "template": "{{ round('2.5') }}",
+   "expect": {
+    "output": "3"
+   }
+  },
+  {
+   "id": "fn.round_negative_zero",
+   "template": "{{ round(-0.4) }}",
+   "expect": {
+    "output": "0"
+   }
+  },
+  {
+   "id": "fn.round_type",
+   "template": "[{{ round('x') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.round_bad_digits",
+   "template": "[{{ round(1, 1.5) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.min_max",
+   "template": "{{ min(3, 1, 2) }} {{ max(3, 1, 2) }} {{ min([4, 2]) }} {{ max(['10', '9']) }} {{ min(5) }}",
+   "reading": "min and max compare numeric strings as numbers, as ordering does (§7.4); §7.5 settles min(list) but not which element types it takes.",
+   "expect": {
+    "output": "1 3 2 10 5"
+   }
+  },
+  {
+   "id": "fn.min_empty",
+   "template": "[{{ min([]) }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "fn.min_type",
+   "template": "[{{ min(1, 'a') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.max_two_lists",
+   "template": "[{{ max([1], [2]) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.abs",
+   "template": "{{ abs(-3) }} {{ abs('-2.5') }}",
+   "expect": {
+    "output": "3 2.5"
+   }
+  },
+  {
+   "id": "fn.abs_type",
+   "template": "[{{ abs('x') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.abs_round_signed",
+   "template": "{{ abs('+2') }} {{ round('+2.5') }}",
+   "expect": {
+    "output": "2 3"
+   }
+  },
+  {
+   "id": "fn.push",
+   "template": "{{ push([1], 2) }}",
+   "expect": {
+    "output": "1, 2"
+   }
+  },
+  {
+   "id": "fn.push_immutable",
+   "template": "{{#set turn.a = [1]}}{{#set turn.b = push(turn.a, 2)}}{{ turn.a }}|{{ turn.b }}",
+   "expect": {
+    "output": "1|1, 2"
+   }
+  },
+  {
+   "id": "fn.push_null",
+   "template": "[{{ push(global.none, 1) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.push_string",
+   "template": "[{{ push('ab', 'c') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.remove_all_equal",
+   "template": "{{ remove([1, 2, 1, '1'], 1) }}",
+   "expect": {
+    "output": "2"
+   }
+  },
+  {
+   "id": "fn.remove_empty",
+   "template": "[{{ remove([], 1) }}]",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "fn.remove_type",
+   "template": "[{{ remove('a', 'a') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.slice_start",
+   "template": "{{ slice(global.l, 1) }}",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "expect": {
+    "output": "2, 3, 4"
+   }
+  },
+  {
+   "id": "fn.slice_range",
+   "template": "{{ slice(global.l, 1, 3) }}",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "expect": {
+    "output": "2, 3"
+   }
+  },
+  {
+   "id": "fn.slice_negative",
+   "template": "{{ slice(global.l, -2) }}|{{ slice(global.l, 0, -1) }}",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "expect": {
+    "output": "3, 4|1, 2, 3"
+   }
+  },
+  {
+   "id": "fn.slice_clamp",
+   "template": "{{ slice(global.l, -10, 2) }}|[{{ slice(global.l, 3, 1) }}]|{{ slice(global.l, 2, 99) }}",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "expect": {
+    "output": "1, 2|[]|3, 4"
+   }
+  },
+  {
+   "id": "fn.slice_null_end",
+   "template": "{{ slice(global.l, 2, null) }}",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "expect": {
+    "output": "3, 4"
+   }
+  },
+  {
+   "id": "fn.slice_lantern",
+   "template": "{{ join(slice(global.r, -3), '; ') }}",
+   "inputs": {
+    "global": {
+     "r": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ]
+    }
+   },
+   "expect": {
+    "output": "b; c; d"
+   }
+  },
+  {
+   "id": "fn.slice_fraction",
+   "template": "[{{ slice(global.l, 1.5) }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.slice_string",
+   "template": "[{{ slice('abc', 1) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.keys_sorted",
+   "template": "{{ keys(global.m) }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "b": 1,
+      "a": 2,
+      "B": 3
+     }
+    }
+   },
+   "expect": {
+    "output": "B, a, b"
+   }
+  },
+  {
+   "id": "fn.keys_utf16_order",
+   "template": "{{ keys(global.m) }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "😀": 1,
+      "｡": 2
+     }
+    }
+   },
+   "note": "UTF-16 units: U+1F600 (D83D…) before U+FF61, as in map output",
+   "expect": {
+    "output": "😀, ｡"
+   }
+  },
+  {
+   "id": "fn.keys_utf16_order_mixed",
+   "template": "{{ keys(global.m) }}|{{#each v in global.m}}{{ v }}{{/each}}|{{ global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "｡": 1,
+      "😀": 2,
+      "é": 3,
+      "z": 4
+     }
+    }
+   },
+   "note": "UTF-16 units: 007A < 00E9 < D83D (U+1F600) < FF61; keys(), #each and map output agree",
+   "expect": {
+    "output": "z, é, 😀, ｡|4321|{\"z\":4,\"é\":3,\"😀\":2,\"｡\":1}"
+   }
+  },
+  {
+   "id": "fn.keys_type",
+   "template": "[{{ keys([]) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.get_map",
+   "template": "{{ get(global.m, 'a') }}|{{ get(global.m, 'zz', 'd') }}|[{{ get(global.m, 'zz') }}]",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": "x",
+      "n": null
+     }
+    }
+   },
+   "expect": {
+    "output": "x|d|[]"
+   }
+  },
+  {
+   "id": "fn.get_present_null_not_default",
+   "template": "{{ get(global.m, 'n', 'd') == null }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": "x",
+      "n": null
+     }
+    }
+   },
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "fn.get_list_wrong_type",
+   "template": "{{ get([1, 2], 1) }}|{{ get([1, 2], -1) }}|{{ get([1, 2], 5, 'd') }}",
+   "expect": {
+    "output": "||",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 25
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 47
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.get_list_default_unused",
+   "template": "[{{ get(global.l, 5, 'd') }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      1,
+      2
+     ]
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.get_list_bad_index",
+   "template": "[{{ get([1], 'x') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.get_null_container",
+   "template": "[{{ get(global.none, 'a', 'd') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.get_map_number_key",
+   "template": "[{{ get(global.m, 1) }}]",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": "x",
+      "n": null
+     }
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.choice_label",
+   "template": "{{ choice_label('muses', 'cook') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "The Cook"
+   }
+  },
+  {
+   "id": "fn.choice_label_unknown_value",
+   "template": "[{{ choice_label('muses', 'x') }}]",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.choice_text_multi",
+   "template": "{{ choice_text('muses') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "muses": [
+      "cartographer",
+      "cook"
+     ]
+    }
+   },
+   "expect": {
+    "output": "C\nK"
+   }
+  },
+  {
+   "id": "fn.choice_text_skips_no_text",
+   "template": "{{ choice_text('muses') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "muses": [
+      "cartographer",
+      "liar"
+     ]
+    }
+   },
+   "expect": {
+    "output": "C"
+   }
+  },
+  {
+   "id": "fn.choice_text_declaration_order",
+   "template": "{{ choice_text('muses') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "muses": [
+      "cook",
+      "cartographer"
+     ]
+    }
+   },
+   "expect": {
+    "output": "C\nK"
+   }
+  },
+  {
+   "id": "fn.choice_text_single",
+   "template": "{{ choice_text('pov') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "pov": "third"
+    }
+   },
+   "expect": {
+    "output": "S3"
+   }
+  },
+  {
+   "id": "fn.choice_text_null",
+   "template": "[{{ choice_text('pov') }}]",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       }
+      ],
+      "separator": "\n"
+     },
+     "pov": {
+      "choices": [
+       {
+        "value": "second",
+        "label": "Second",
+        "text": "S2"
+       },
+       {
+        "value": "third",
+        "label": "Third",
+        "text": "S3"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "pov": null
+    }
+   },
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "fn.choice_text_default_separator",
+   "template": "{{ choice_text('pov') }}",
+   "inputs": {
+    "choices": {
+     "pov": {
+      "choices": [
+       {
+        "value": "a",
+        "label": "A",
+        "text": "x"
+       },
+       {
+        "value": "b",
+        "label": "B",
+        "text": "y"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "pov": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "output": "x\n\ny"
+   }
+  },
+  {
+   "id": "parse.choice_label_not_literal",
+   "template": "{{ choice_label(opt.o, 'a') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.choice_text_not_literal",
+   "template": "{{ choice_text('mu' ~ 'ses') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 16
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.choice_label_not_a_choice_option",
+   "template": "{{ choice_label('length', 'a') }}",
+   "check": {
+    "kind": "template",
+    "choiceOptions": [
+     "muses"
+    ]
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      },
+      "data": {
+       "check": "not_a_choice_option"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.choice_text_not_a_choice_option",
+   "template": "{{ choice_text('nope') }}",
+   "check": {
+    "kind": "template",
+    "choiceOptions": [
+     "muses"
+    ]
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 16
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_len_none",
+   "template": "{{ len() }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_len_two",
+   "template": "{{ len(1, 2) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_default_one",
+   "template": "{{ default(1) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_round_three",
+   "template": "{{ round(1, 2, 3) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_slice_one",
+   "template": "{{ slice([1]) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_get_one",
+   "template": "{{ get(global) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_min_none",
+   "template": "{{ min() }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_pick_one",
+   "template": "{{ pick([1]) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_weighted_one",
+   "template": "{{ weighted([1]) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_roll_none",
+   "template": "{{ roll() }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_replace_two",
+   "template": "{{ replace('a', 'b') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_choice_label_one",
+   "template": "{{ choice_label('muses') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unknown_function",
+   "template": "{{ foo(1) }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unknown_function_case",
+   "template": "{{ Len('a') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.experimental_function",
+   "template": "{{ x_acme_thing() }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.function_name_not_root",
+   "template": "{{ len }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.random_args",
+   "template": "{{ random('a', 'b', 'c') }}",
+   "expect": {
+    "output": "c",
+    "draws": [
+     {
+      "index": 0,
+      "fn": "random",
+      "result": "c",
+      "u": 0.7415648787718233
+     }
+    ],
+    "run_draws": 1
+   }
+  },
+  {
+   "id": "rand.random_list",
+   "template": "{{ random(['a', 'b', 'c', 'd']) }}",
+   "expect": {
+    "output": "c"
+   }
+  },
+  {
+   "id": "rand.random_single",
+   "template": "{{ random('only') }}",
+   "expect": {
+    "output": "only",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.random_none",
+   "template": "[{{ random() }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.random_empty_list",
+   "template": "[{{ random([]) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.two_draws",
+   "template": "{{ random(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) }} {{ random(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) }}",
+   "expect": {
+    "output": "8 2",
+    "draws": [
+     {
+      "index": 0,
+      "result": 8
+     },
+     {
+      "index": 1,
+      "result": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.lantern_prefill",
+   "template": "{{ random('The', 'Outside,', 'Somewhere near the hearth,') }}",
+   "expect": {
+    "output": "Somewhere near the hearth,"
+   }
+  },
+  {
+   "id": "rand.seed_zero",
+   "template": "{{ random(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) }}",
+   "seed": "0",
+   "expect": {
+    "output": "9"
+   }
+  },
+  {
+   "id": "rand.seed_hex",
+   "template": "{{ random('a', 'b', 'c') }}",
+   "seed": "0x2a",
+   "expect": {
+    "output": "c"
+   }
+  },
+  {
+   "id": "rand.draws_before",
+   "template": "{{ random('a', 'b', 'c') }}",
+   "inputs": {
+    "draws_before": 1
+   },
+   "expect": {
+    "output": "a",
+    "draws": [
+     {
+      "index": 1,
+      "result": "a"
+     }
+    ],
+    "run_draws": 2
+   }
+  },
+  {
+   "id": "rand.randint",
+   "template": "{{ randint(1, 6) }}",
+   "expect": {
+    "output": "5"
+   }
+  },
+  {
+   "id": "rand.randint_numeric_strings",
+   "template": "{{ randint('1', '6') }}",
+   "expect": {
+    "output": "5"
+   }
+  },
+  {
+   "id": "rand.randint_signed_numeric_strings",
+   "template": "{{ randint('+1', '+6') }}",
+   "note": "same as randint(1, 6)",
+   "expect": {
+    "output": "5",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.randint_single_value",
+   "template": "{{ randint(-3, -3) }}",
+   "expect": {
+    "output": "-3",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.randint_reversed",
+   "template": "[{{ randint(5, 1) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.randint_fraction",
+   "template": "[{{ randint(1.5, 3) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.weighted",
+   "template": "{{ weighted(['a', 'b', 'c'], [1, 1, 2]) }}",
+   "expect": {
+    "output": "c",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.weighted_zero_weight_skipped",
+   "template": "{{ weighted(['a', 'b'], [0, 1]) }}",
+   "expect": {
+    "output": "b"
+   }
+  },
+  {
+   "id": "rand.weighted_numeric_strings",
+   "template": "{{ weighted(['a', 'b'], ['3', '1']) }}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "rand.weighted_mismatched",
+   "template": "[{{ weighted(['a', 'b'], [1]) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.weighted_negative",
+   "template": "[{{ weighted(['a'], [-1]) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.weighted_zero_total",
+   "template": "[{{ weighted(['a', 'b'], [0, 0]) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_2d6",
+   "template": "{{ roll('2d6') }}",
+   "expect": {
+    "output": "6",
+    "draws": [
+     {
+      "index": 0,
+      "fn": "roll",
+      "result": 5
+     },
+     {
+      "index": 1,
+      "fn": "roll",
+      "result": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.roll_plus",
+   "template": "{{ roll('1d20+3') }}",
+   "expect": {
+    "output": "18",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.roll_minus",
+   "template": "{{ roll('1d20-3') }}",
+   "expect": {
+    "output": "12"
+   }
+  },
+  {
+   "id": "rand.roll_one_face",
+   "template": "{{ roll('3d1') }}",
+   "expect": {
+    "output": "3",
+    "draws": 3
+   }
+  },
+  {
+   "id": "rand.roll_omitted_count",
+   "template": "[{{ roll('d6') }}]",
+   "note": "d6 = 1d6: 1 + floor(0.7416 * 6) = 5",
+   "expect": {
+    "output": "[5]",
+    "draws": [
+     {
+      "index": 0,
+      "fn": "roll",
+      "result": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.roll_omitted_count_modifier",
+   "template": "{{ roll('d20+3') }}",
+   "note": "as 1d20+3: 1 + floor(0.7416 * 20) = 15, plus 3",
+   "expect": {
+    "output": "18",
+    "draws": [
+     {
+      "index": 0,
+      "fn": "roll",
+      "result": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.roll_bad_too_many_dice",
+   "template": "[{{ roll('101d6') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_too_many_faces",
+   "template": "[{{ roll('1d1001') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_zero_dice",
+   "template": "[{{ roll('0d6') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_zero_faces",
+   "template": "[{{ roll('1d0') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_upper_d",
+   "template": "[{{ roll('2D6') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_space",
+   "template": "[{{ roll(' 1d6') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_word",
+   "template": "[{{ roll('lots') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_no_faces",
+   "template": "[{{ roll('2d') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_bad_d_only",
+   "template": "[{{ roll('d') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.roll_limits_inclusive",
+   "template": "{{ roll('100d1') }}/{{ len(text(roll('1d1000'))) > 0 }}",
+   "expect": {
+    "output": "100/true",
+    "draws": 101
+   }
+  },
+  {
+   "id": "rand.untaken_branch_no_draw",
+   "template": "{{#if false}}{{ random('a') }}{{/if}}{{ random('a', 'b') }}",
+   "expect": {
+    "output": "b",
+    "draws": [
+     {
+      "index": 0,
+      "result": "b"
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.loop_draws_in_order",
+   "template": "{{#each i in [1, 2, 3]}}{{ randint(1, 6) }}{{/each}}",
+   "expect": {
+    "output": "512",
+    "draws": 3
+   }
+  },
+  {
+   "id": "rand.pick_draws_and_stages",
+   "template": "{{ pick(['a', 'b', 'c', 'd'], 'k') }}",
+   "expect": {
+    "output": "c",
+    "draws": 1,
+    "picks": [
+     {
+      "key": "k",
+      "value": "c"
+     }
+    ],
+    "picks_after": {
+     "k": "c"
+    }
+   }
+  },
+  {
+   "id": "rand.pick_lantern",
+   "template": "{{ pick(['friend', 'traveller', 'stranger', 'night owl'], 'barkeep_name_for_user') }}",
+   "inputs": {
+    "draws_before": 1
+   },
+   "expect": {
+    "output": "friend",
+    "picks_after": {
+     "barkeep_name_for_user": "friend"
+    }
+   }
+  },
+  {
+   "id": "rand.pick_held",
+   "template": "{{ pick(['a', 'b', 'c', 'd'], 'k') }}",
+   "inputs": {
+    "picks": {
+     "k": "b"
+    }
+   },
+   "expect": {
+    "output": "b",
+    "draws": 0,
+    "picks": []
+   }
+  },
+  {
+   "id": "rand.pick_held_not_in_list",
+   "template": "{{ pick(['a', 'b', 'c', 'd'], 'k') }}",
+   "inputs": {
+    "picks": {
+     "k": "z"
+    }
+   },
+   "expect": {
+    "output": "c",
+    "draws": 1,
+    "picks_after": {
+     "k": "c"
+    }
+   }
+  },
+  {
+   "id": "rand.pick_held_numeric_equal",
+   "template": "{{ pick(['1', '2'], 'k') }}",
+   "inputs": {
+    "picks": {
+     "k": 1
+    }
+   },
+   "expect": {
+    "output": "1",
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.pick_twice_same_key",
+   "template": "{{ pick(['a', 'b', 'c', 'd'], 'k') }}{{ pick(['a', 'b', 'c', 'd'], 'k') }}",
+   "expect": {
+    "output": "cc",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.pick_not_chat",
+   "template": "{{ pick(['a'], 'k') }}[{{ chat.k }}]",
+   "expect": {
+    "output": "a[]",
+    "chat_after": {}
+   }
+  },
+  {
+   "id": "rand.pick_empty",
+   "template": "[{{ pick([], 'k') }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.pick_bad_key",
+   "template": "[{{ pick(['a'], 1) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "cond.block_when_ok",
+   "template": "opt.pov == 'third' and history.count < 3",
+   "inputs": {
+    "opt": {
+     "pov": "third"
+    },
+    "history": {
+     "count": 1
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "value": true
+   }
+  },
+  {
+   "id": "cond.when_lantern_len",
+   "template": "len(opt.muses) > 0",
+   "inputs": {
+    "opt": {
+     "muses": []
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "value": false
+   }
+  },
+  {
+   "id": "cond.random_forbidden",
+   "template": "random(true, false)",
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      },
+      "data": {
+       "check": "random_in_condition"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.pick_forbidden",
+   "template": "pick(['a'], 'k') == 'a'",
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.roll_forbidden",
+   "template": "roll('1d6') > 3",
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.turn_forbidden",
+   "template": "turn.x",
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      },
+      "data": {
+       "check": "turn_in_condition"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.chat_allowed",
+   "template": "chat.visits > 5",
+   "inputs": {
+    "chat": {
+     "visits": 6
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "expect": {
+    "value": true
+   }
+  },
+  {
+   "id": "cond.option_when_opt_only",
+   "template": "opt.mood_tracker",
+   "inputs": {
+    "opt": {
+     "mood_tracker": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "expect": {
+    "value": true
+   }
+  },
+  {
+   "id": "cond.option_when_chat",
+   "template": "opt.a and chat.b",
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 11
+      },
+      "data": {
+       "check": "root_not_allowed"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.capture_when_chat",
+   "template": "opt.a or chat.b",
+   "kind": "expr",
+   "check": {
+    "kind": "capture_when"
+   },
+   "expect": {
+    "value": false
+   }
+  },
+  {
+   "id": "cond.capture_when_gen",
+   "template": "gen.type != 'continue'",
+   "kind": "expr",
+   "check": {
+    "kind": "capture_when"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.transform_when_turn",
+   "template": "turn.x",
+   "kind": "expr",
+   "check": {
+    "kind": "transform_when"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.transform_tag_roots",
+   "template": "{{ chat.mood }} {{ char }} {{ opt.x }} {{ global.y }} {{ user }}",
+   "inputs": {
+    "chat": {
+     "mood": "uneasy"
+    },
+    "opt": {
+     "x": 1
+    },
+    "global": {
+     "y": 2
+    }
+   },
+   "check": {
+    "kind": "transform"
+   },
+   "expect": {
+    "output": "uneasy Mara 1 2 Ilya"
+   }
+  },
+  {
+   "id": "cond.transform_tag_card",
+   "template": "{{ card.name }}",
+   "check": {
+    "kind": "transform"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.transform_tag_random",
+   "template": "{{ random('a') }}",
+   "check": {
+    "kind": "transform"
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.syntax_error",
+   "template": "opt.a ==",
+   "kind": "expr",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.unknown_root",
+   "template": "foo.bar",
+   "kind": "expr",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.value_not_bool",
+   "template": "default(opt.n, 3) + 1",
+   "kind": "expr",
+   "expect": {
+    "value": 4
+   }
+  },
+  {
+   "id": "limit.loops_exact",
+   "template": "{{#each x in global.l}}{{/each}}ok",
+   "inputs": {
+    "global": {
+     "l": {
+      "$range": 10000
+     }
+    }
+   },
+   "expect": {
+    "output": "ok"
+   }
+  },
+  {
+   "id": "limit.loops_over",
+   "template": "{{#each x in global.l}}{{/each}}ok",
+   "inputs": {
+    "global": {
+     "l": {
+      "$range": 10001
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "loops"
+      }
+     }
+    ],
+    "limit": "loops"
+   }
+  },
+  {
+   "id": "limit.loops_nested_total",
+   "template": "{{#each a in global.l}}{{#each b in global.l}}{{/each}}{{/each}}",
+   "inputs": {
+    "global": {
+     "l": {
+      "$range": 100
+     }
+    }
+   },
+   "note": "100 outer + 10 000 inner iterations",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "loops"
+      }
+     }
+    ],
+    "limit": "loops"
+   }
+  },
+  {
+   "id": "limit.loops_shared_per_assembly",
+   "template": "{{#each x in [1, 2]}}{{/each}}",
+   "inputs": {
+    "loops_before": 9999
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "loops"
+      }
+     }
+    ],
+    "limit": "loops"
+   }
+  },
+  {
+   "id": "limit.draws_last_allowed",
+   "template": "{{ random('a') }}",
+   "inputs": {
+    "draws_before": 9999
+   },
+   "expect": {
+    "output": "a",
+    "run_draws": 10000
+   }
+  },
+  {
+   "id": "limit.draws_over",
+   "template": "{{ random('a') }}{{ random('b') }}",
+   "inputs": {
+    "draws_before": 9999
+   },
+   "note": "the first draw stays consumed",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "draws"
+      }
+     }
+    ],
+    "draws": 1,
+    "limit": "draws",
+    "run_draws": 10000
+   }
+  },
+  {
+   "id": "limit.draws_mid_roll",
+   "template": "{{ roll('5d6') }}",
+   "inputs": {
+    "draws_before": 9998
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "draws"
+      }
+     }
+    ],
+    "draws": 2,
+    "limit": "draws",
+    "run_draws": 10000
+   }
+  },
+  {
+   "id": "limit.rollback",
+   "template": "{{#set chat.v = 1}}{{#set turn.t = 2}}{{ pick(['a'], 'k') }}{{ random('x') }}",
+   "inputs": {
+    "draws_before": 9999,
+    "chat": {
+     "v": 0
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "draws"
+      }
+     }
+    ],
+    "writes": [],
+    "draws": 1,
+    "picks": [],
+    "chat_after": {
+     "v": 0
+    },
+    "turn_after": {},
+    "picks_after": {},
+    "limit": "draws",
+    "run_draws": 10000
+   }
+  },
+  {
+   "id": "limit.depth_tags_64",
+   "template": "{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}x{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}",
+   "expect": {
+    "output": "x"
+   }
+  },
+  {
+   "id": "limit.depth_tags_65",
+   "template": "{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}x{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "limit.depth_tags_65_untaken",
+   "template": "{{#if false}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}{{#if true}}x{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}ok",
+   "note": "the 66th level is never reached",
+   "expect": {
+    "output": "ok"
+   }
+  },
+  {
+   "id": "limit.depth_each_and_set",
+   "template": "{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#each x in [1]}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}{{#set turn.a}}y{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/set}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}{{/each}}",
+   "note": "the innermost #set stores y; every enclosing #set then stores its own (empty) body",
+   "expect": {
+    "output": "",
+    "turn_after": {
+     "a": ""
+    }
+   }
+  },
+  {
+   "id": "limit.depth_expr_64",
+   "template": "{{ ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) }}",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "limit.depth_expr_65",
+   "template": "{{ (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) }}",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "limit.depth_expr_65_untaken",
+   "template": "{{#if false}}{{ (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) }}{{/if}}ok",
+   "expect": {
+    "output": "ok"
+   }
+  },
+  {
+   "id": "limit.depth_expr_calls",
+   "template": "{{ abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(abs(1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) }}",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "limit.depth_long_chain_is_flat",
+   "template": "{{ 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 }}",
+   "expect": {
+    "output": "200"
+   }
+  },
+  {
+   "id": "limit.output_exact",
+   "template": "{{ global.s }}{{ global.s }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       524288
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output_length": 1048576
+   }
+  },
+  {
+   "id": "limit.output_over",
+   "template": "{{ global.s }}{{ global.s }}!",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       524288
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "output"
+      }
+     }
+    ],
+    "limit": "output"
+   }
+  },
+  {
+   "id": "limit.output_utf8_bytes",
+   "template": "{{ global.s }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "é",
+       524289
+      ]
+     }
+    }
+   },
+   "note": "524 289 two-byte characters = 1 048 578 bytes",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "output"
+      }
+     }
+    ],
+    "limit": "output"
+   }
+  },
+  {
+   "id": "limit.output_text_counts",
+   "template": "{{ global.s }}{{ global.s }}x",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       524288
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "output"
+      }
+     }
+    ],
+    "limit": "output"
+   }
+  },
+  {
+   "id": "limit.size_string_doubling",
+   "template": "{{#set turn.s = 'ab'}}{{#each i in global.r}}{{#set turn.s = turn.s ~ turn.s}}{{/each}}",
+   "inputs": {
+    "global": {
+     "r": {
+      "$range": 30
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "turn_after": {},
+    "limit": "size"
+   }
+  },
+  {
+   "id": "limit.size_list_doubling",
+   "template": "{{#set turn.l = [1]}}{{#each i in global.r}}{{#set turn.l = [turn.l, turn.l]}}{{/each}}{{ len(turn.l) }}",
+   "inputs": {
+    "global": {
+     "r": {
+      "$range": 40
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "limit.size_replace",
+   "template": "{{ len(replace(global.a, 'a', global.b)) }}",
+   "inputs": {
+    "global": {
+     "a": {
+      "$repeat": [
+       "a",
+       1000
+      ]
+     },
+     "b": {
+      "$repeat": [
+       "b",
+       2000
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "limit.size_join",
+   "template": "{{ len(join([global.s, global.s, global.s], '')) }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       400000
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "limit.size_set_block",
+   "template": "{{#set turn.x}}{{ global.s }}{{ global.s }}{{ global.s }}{{/set}}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       400000
+      ]
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "limit.warnings_kept",
+   "template": "{{ 1 / 0 }}{{#each x in global.l}}{{/each}}",
+   "inputs": {
+    "global": {
+     "l": {
+      "$range": 10001
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     },
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "loops"
+      }
+     }
+    ],
+    "limit": "loops"
+   }
+  },
+  {
+   "id": "reads.logged",
+   "template": "{{ chat.mood }}{{ opt.muses[0] }}{{#each m in []}}{{/each}}",
+   "inputs": {
+    "chat": {
+     "mood": "quiet"
+    },
+    "opt": {
+     "muses": [
+      "cook"
+     ]
+    }
+   },
+   "expect": {
+    "output": "quietcook",
+    "reads": [
+     {
+      "path": "chat.mood",
+      "value": "quiet"
+     },
+     {
+      "path": "opt.muses[0]",
+      "value": "cook"
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.untaken_not_logged",
+   "template": "{{#if false}}{{ chat.x }}{{/if}}",
+   "expect": {
+    "output": "",
+    "reads": []
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_len",
+   "template": "len(opt) > 0",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3: `opt` alone inside a call in an option when",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_alone",
+   "template": "opt",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3: `opt` alone as the whole expression (it ends the input)",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_in",
+   "template": "'a' in opt",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3: `opt` alone as the right operand of `in`, last in the input",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_after_member",
+   "template": "opt.a and opt",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3: a legal `opt.a` followed by a bare `opt`; only the second use is wrong",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_twice",
+   "template": "opt == null or len(opt) > 1",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3: two bare uses in one expression (one diagnostic per use)",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 23
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_computed_member",
+   "template": "opt['a']",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3: a computed member `opt[x]` is a load error",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_member_then_index",
+   "template": "opt.muses[0] == 'cook'",
+   "inputs": {
+    "opt": {
+     "muses": [
+      "cook",
+      "pilot"
+     ]
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "indexing the value of opt.<id> is still a read as opt.<id>",
+   "expect": {
+    "value": true,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "cond.condition_bare_opt",
+   "template": "len(opt) > 0",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "note": "outside an option when a bare `opt` is an ordinary map (§7.8 roots)",
+   "expect": {
+    "value": true,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "cond.capture_when_bare_opt",
+   "template": "len(opt) > 0",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "kind": "expr",
+   "check": {
+    "kind": "capture_when"
+   },
+   "note": "outside an option when a bare `opt` is an ordinary map",
+   "expect": {
+    "value": true,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "cond.template_bare_opt",
+   "template": "{{ len(opt) }}",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "note": "a block template may read `opt` alone",
+   "expect": {
+    "output": "1",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_literal_count_1000",
+   "template": "{{ matches(global.s, '^a{1000}$') }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1000
+      ]
+     }
+    }
+   },
+   "note": "§7.5: 1,000 is the largest allowed count",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_count_1001",
+   "template": "{{ matches('a', 'a{1001}') }}",
+   "note": "§7.5: a count above 1,000 in a literal pattern",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_count_1000000",
+   "template": "{{ matches('a', 'a{1000000}') }}",
+   "note": "allowed by §10.4 rule 4 (portable), refused by the §7.5 cap",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_count_open_1001",
+   "template": "{{ matches('a', 'a{1001,}') }}",
+   "note": "§7.5 'every number': the lower bound of {n,}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_count_range_max_1001",
+   "template": "{{ matches('a', 'a{0,1001}') }}",
+   "note": "§7.5: the upper bound of {m,n}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_count_leading_zeros_1001",
+   "template": "{{ matches('a', 'a{0001001}') }}",
+   "note": "§7.5: the number is 1001 whatever its leading zeros",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_literal_count_leading_zeros_1000",
+   "template": "{{ matches(global.s, '^a{01000}$') }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1000
+      ]
+     }
+    }
+   },
+   "note": "§7.5: leading zeros do not change the number: 1000 is allowed",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_literal_count_range_1000",
+   "template": "{{ matches('aaa', '^a{2,1000}$') }}",
+   "note": "both bounds within the cap",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_literal_count_open_1000",
+   "template": "{{ matches(global.s, '^a{1000,}$') }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1001
+      ]
+     }
+    }
+   },
+   "note": "{1000,} is within the cap",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_count_1000",
+   "template": "{{ matches(global.s, global.p) }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1000
+      ]
+     },
+     "p": "^a{1000}$"
+    }
+   },
+   "note": "computed pattern at the cap",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_count_1001",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "a{1001}"
+    }
+   },
+   "note": "computed pattern over the cap (§7.5: run time)",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_count_1000000",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "a{1000000}"
+    }
+   },
+   "note": "computed pattern: portable by rule 4, over the §7.5 cap",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_count_open_1001",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "a{1001,}"
+    }
+   },
+   "note": "computed {n,} over the cap",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_escaped_braces_not_quantifier",
+   "template": "{{ matches('a{1001}', '^a\\\\{1001\\\\}$') }}",
+   "note": "escaped braces are literal text, not a braced quantifier",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_braces_in_class_not_quantifier",
+   "template": "{{ matches('1', '^[{1001}]$') }}",
+   "note": "braces inside a class are not a quantifier",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_group_broad_one",
+   "template": "{{ matches('abx', '^(.)*x$') }}",
+   "note": "one group-wrapped broad wildcard: portable",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_group_broad_two_separated",
+   "template": "{{ matches('axb', '^(.)*x(.)*$') }}",
+   "note": "two group-wrapped broad wildcards, not adjacent: portable",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_group_broad_adjacent",
+   "template": "{{ matches('ab', '^(.)*(.)*$') }}",
+   "note": "§10.4 rule 3: two adjacent broad wildcards",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_group_broad_three",
+   "template": "{{ matches('axbyc', '(.)*x(.)*y(.)*') }}",
+   "note": "§10.4 rule 3: three broad wildcards",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 21
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_noncapturing_broad_adjacent",
+   "template": "{{ matches('ab', '(?:[\\\\s\\\\S])+.*') }}",
+   "note": "§10.4 rule 3's own example (?:[\\s\\S])+ next to .*",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_group_broad_braced",
+   "template": "{{ matches('ab', '(.){2,}(.)*') }}",
+   "note": "{n,} is unbounded",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_group_broad_lazy",
+   "template": "{{ matches('ab', '(.)+?(.)*') }}",
+   "note": "a lazy unbounded quantifier is still unbounded (in ECMAScript grammar `+?` is the quantifier `+` made lazy)",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_named_group_broad",
+   "template": "{{ matches('ab ', '(?<c>\\\\w)+\\\\s*') }}",
+   "note": "a named group around \\w, next to \\s*",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 19
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_group_broad",
+   "template": "{{ matches('ab', '((.))*(.)*') }}",
+   "note": "§10.4 rule 3: a group whose only content is a group of that shape counts too",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_group_two_atoms_not_broad",
+   "template": "{{ matches('abcd', '^(..)*(.)*$') }}",
+   "note": "a group of two atoms is not a group-wrapped broad wildcard",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_group_counted_not_broad",
+   "template": "{{ matches('abcd', '^(.{2})*(.)*$') }}",
+   "note": "a group whose content is quantified is not a group-wrapped broad wildcard",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_group_alternation_not_broad",
+   "template": "{{ matches('a b', '^(.|\\\\s)*(.)*$') }}",
+   "note": "an alternation inside the group is not a group-wrapped broad wildcard",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_group_broad_alternatives_separated",
+   "template": "{{ matches('ab', '^(.)*$|^(.)*b$') }}",
+   "note": "`|` separates broad wildcards (§10.4 rule 3)",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_group_unquantified_not_broad",
+   "template": "{{ matches('ab', '^(.)(.)*$') }}",
+   "note": "an unquantified group is not a broad wildcard",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_group_broad_one",
+   "template": "{{ matches('abx', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "^(.)*x$"
+    }
+   },
+   "note": "computed, one broad wildcard",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_group_broad_adjacent",
+   "template": "{{ matches('ab', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "^(.)*(.)*$"
+    }
+   },
+   "note": "computed, two adjacent: not portable at run time",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_negated_property_implicit_u",
+   "template": "{{ matches('1', '^\\\\P{L}$') }}",
+   "note": "matches() runs with flag u (§7.5)",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "fn.matches_literal_nested_product_1000",
+   "template": "{{ matches(global.s, '^(?:a{10}){100}$') }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1000
+      ]
+     }
+    }
+   },
+   "note": "§7.5: a chain of nested braced quantifiers with product 1,000 (the text's own allowed example)",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_product_1100",
+   "template": "{{ matches('a', '(?:a{100}){11}') }}",
+   "note": "§7.5: product 1,100 in a literal pattern (the text's own refused example)",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_nested_product_1100",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "(?:a{100}){11}"
+    }
+   },
+   "note": "§7.5: the same pattern computed: checked at run time",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_product_range_max",
+   "template": "{{ matches('a', '(?:a{2}){1,501}') }}",
+   "note": "§7.5: the count of {m,n} is n: 2 × 501 = 1,002",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_literal_nested_product_range_max_1000",
+   "template": "{{ matches('aa', '^(?:a{2}){0,500}$') }}",
+   "note": "§7.5: 2 × 500 = 1,000; the lower bound 0 of {m,n} is not the count",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_product_open",
+   "template": "{{ matches('a', '(?:a{11}){100,}') }}",
+   "note": "§7.5: the count of {n,} is n: 11 × 100 = 1,100",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_literal_nested_product_open_1000",
+   "template": "{{ matches(global.s, '^(?:a{10}){100,}$') }}",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1000
+      ]
+     }
+    }
+   },
+   "note": "§7.5: 10 × 100 = 1,000 with {n,}",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_product_zero_counts_one",
+   "template": "{{ matches('a', '(?:(?:a{1000}){0}){2}') }}",
+   "note": "§7.5: a count of 0 counts as 1: 1,000 × 1 × 2 = 2,000",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_nested_product_zero_counts_one",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "(?:(?:a{1000}){0}){2}"
+    }
+   },
+   "note": "§7.5: the same chain computed: checked at run time",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_literal_zero_count_at_cap",
+   "template": "{{ matches('b', '^b(?:a{0}){1000}$') }}",
+   "note": "§7.5: a count of 0 counts as 1, not more: 1 × 1,000 = 1,000",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_unquantified_group",
+   "template": "{{ matches('a', '(?:(?:a{100})){11}') }}",
+   "note": "§7.5: a plain group between two braced quantifiers keeps the chain: 100 × 11 = 1,100",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_dynamic_nested_unquantified_group",
+   "template": "{{ matches('a', global.p) }}",
+   "inputs": {
+    "global": {
+     "p": "(?:(?:a{100})){11}"
+    }
+   },
+   "note": "§7.5: the same chain computed: checked at run time",
+   "expect": {
+    "output": "false",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_group_with_siblings",
+   "template": "{{ matches('a', '(?:x(?:a{100})y){11}') }}",
+   "note": "§7.5: atoms next to the inner group do not break the chain from a{100} to {11}: 1,100",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_literal_siblings_not_a_chain",
+   "template": "{{ matches('abb', '^(?:a{1,10}b{1,100}){1,10}$') }}",
+   "note": "§7.5: siblings are separate chains (10 × 10 and 100 × 10), not multiplied together",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_sibling_chain_over",
+   "template": "{{ matches('ab', '(?:a{1,10}b{1,101}){1,10}') }}",
+   "note": "§7.5: one sibling chain over the cap: 101 × 10 = 1,010",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_literal_unbraced_not_counted",
+   "template": "{{ matches('aa', '^(?:a{1000})?a?a?$') }}",
+   "note": "§7.5: `?` is not a braced quantifier, so it adds no count: the only chain is a{1000}",
+   "expect": {
+    "output": "true",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "parse.matches_literal_nested_product_through_optional",
+   "template": "{{ matches('a', '(?:(?:a{100})?){11}') }}",
+   "note": "§7.5: an unbraced `?` between two braced quantifiers (bounded, so §10.4 rule 2 does not apply): the `?` neither counts nor breaks the chain, so 100 × 11 = 1,100",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_literal_count_and_product_one_error",
+   "template": "{{ matches('a', '(?:a{2}){1001}') }}",
+   "note": "§7.5: a number above 1,000 that also makes the product 2,002: one pattern literal, checked at load, `logic.parse` at the literal",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_trailing_space",
+   "template": "opt ",
+   "kind": "expr",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3 / §14: `opt` ends the expression; the trailing space is not part of it (an end-of-expression error points just after the last character that is not whitespace)",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_bare_opt_trailing_newline",
+   "template": "opt\n  ",
+   "kind": "expr",
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "check": {
+    "kind": "option_when"
+   },
+   "note": "§4.3 / §14: as the trailing-space row, with a line break and spaces after `opt`",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.condition_end_trailing_space",
+   "template": "1 + ",
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "note": "§14: an expression that ends early, with trailing spaces, in a block `when`",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
