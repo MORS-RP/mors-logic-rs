@@ -1,7 +1,7 @@
 {
  "format": "mors.logic.cases",
  "version": "0.1",
- "description": "MORS Logic 0.1 test table (MORS Logic §12), run against the root set of MORS Preset 0.1 (its §7), the reference host: rows read the Preset roots, call its host functions choice_label and choice_text, and use its pick map. Each row: a template (or, with kind 'expr', a condition), inputs, a seed (default 42) and the expected result. Expectations are derived from the spec text; where the text does not decide, the row's 'reading' says which reading it rests on. 'note' and 'reading' are annotations and are never compared. Positions are 1-based line/column in UTF-16 units. A load error (logic.parse) points at the first character of the token that cannot be accepted, or just after the last character at the end of an expression (MORS Logic §10); an empty tag and an unterminated `{{` are reported at the tag's `{{` (MORS Logic §10). The 'check' member of an expected logic.parse 'data' and the 'reason' member of an expected logic.type 'data' use the table's own names; MORS Logic §10 makes them informative, so they are not compared. 'limit' uses the names of MORS Logic §10, which makes them normative. A row's 'check' kinds, and the section numbers in notes and readings (§7.x, §10.4, §14), are those of MORS Preset 0.1, which keeps those numbers and points from them to MORS Logic. Written for this work; free to copy (CC0).",
+ "description": "MORS Logic 0.1 test table (MORS Logic §12), format mors.logic.cases 0.1. The rows run against the fixture of the reference host, MORS Preset 0.1, that tests/FORMAT.md describes: its roots, its host functions choice_label and choice_text, its pick store and six kinds of template or expression (a row's 'check'). FORMAT also gives the comparison rules: a row compares only the members its 'expect' lists, except that a row without 'diagnostics' expects none. Each row: a template (or, with kind 'expr', an expression), inputs, a seed (default 42) and the expected result. Expectations are derived from the spec text; where the text does not decide, the row's 'reading' says which reading it rests on. 'note' and 'reading' are annotations and are never compared. Positions are 1-based line/column in UTF-16 units. A load error (logic.parse) points at the first character of the token that cannot be accepted, or just after the last character at the end of an expression, except where MORS Logic §2, §3 and §10 say otherwise (an invalid target, an invalid escape, a name error, a malformed #each header, recovery); an empty tag and an unterminated `{{` are reported at the tag's `{{` (MORS Logic §10). The 'check' member of an expected logic.parse 'data' and the 'reason' member of an expected logic.type 'data' use the table's own names; MORS Logic §10 makes them informative, so they are not compared. 'limit' uses the names of MORS Logic §10, which makes them normative. The notes of the rows added for MORS Logic revision 1 (the last 75) name the document of each section they cite (MORS Logic, MORS Preset, FORMAT); in the older rows, bare section numbers in notes and readings (§7.x, §10.4, §14) are those of MORS Preset 0.1, which keeps those numbers and points from them to MORS Logic. Written for this work; free to copy (CC0).",
  "defaults": {
   "seed": "42",
   "roots": {
@@ -8702,6 +8702,1313 @@
       }
      }
     ]
+   }
+  },
+  {
+   "id": "raw.open_tag_spaces",
+   "template": "{{ #raw }}a{{/raw}}",
+   "expect": {
+    "output": "a"
+   }
+  },
+  {
+   "id": "raw.close_with_argument_is_text",
+   "template": "{{#raw}}a{{/raw x}}b{{/raw}}",
+   "expect": {
+    "output": "a{{/raw x}}b"
+   }
+  },
+  {
+   "id": "raw.quotes_do_not_protect_close",
+   "template": "{{#raw}}{{ '{{/raw}}' }}{{/raw}}",
+   "note": "MORS Logic §2: inside #raw nothing is a string literal; the raw text ends inside the quotes, and the last {{/raw}} has no opener",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 25
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.blank_lines_kept",
+   "template": "A\n\n  \nB",
+   "note": "MORS Logic §2: a line without a tag is never standalone",
+   "expect": {
+    "output": "A\n\n  \nB"
+   }
+  },
+  {
+   "id": "ws.tilde_stops_at_removed_tag",
+   "template": "a  \n{{#set turn.x = 1}}\n  {{~ 'y' }}",
+   "note": "MORS Logic §2: the #set line is removed, but its tag still bounds the '~' of the next tag",
+   "expect": {
+    "output": "a  \ny"
+   }
+  },
+  {
+   "id": "ws.standalone_last_line",
+   "template": "A\n{{#if true}}{{/if}}",
+   "note": "MORS Logic §2: a last line without a line break is standalone too; the line break before it belongs to the line before",
+   "expect": {
+    "output": "A\n"
+   }
+  },
+  {
+   "id": "each.same_name_restored",
+   "template": "{{#each x in [[1, 2]]}}{{#each x in x}}{{ x }}{{/each}}|{{ x }}{{/each}}",
+   "expect": {
+    "output": "12|1, 2"
+   }
+  },
+  {
+   "id": "set.reserved_word_name",
+   "template": "{{#set turn.in = 1}}{{ turn.in }}",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "parse.set_target_spaces",
+   "template": "{{#set turn . x = 1}}{{ turn.x }}",
+   "note": "MORS Logic §2, §10: a target has no whitespace; `turn` is an invalid target, and `.` is not `=`, so the tag is a block #set (one error at the `.`) that is never closed",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_key_too_long",
+   "template": "{{#set chat.m.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1}}",
+   "note": "MORS Logic §2: a key is 1 to 64 characters; an invalid target is one error at its first character",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_name_too_long",
+   "template": "{{#set turn.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1}}",
+   "note": "MORS Logic §2: a <name> is at most 64 characters, like a key; an invalid target is one error at its first character",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ws.nel_not_whitespace",
+   "template": "{{ 1+ 2 }}",
+   "note": "MORS Logic §2, §3: U+0085 is not ECMAScript whitespace",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "each.in_touching_punctuation",
+   "template": "{{#each x in[1, 2]}}{{ x }}{{/each}}",
+   "expect": {
+    "output": "12"
+   }
+  },
+  {
+   "id": "if.elif_paren_head",
+   "template": "{{#if false}}a{{#elif(true)}}b{{/if}}",
+   "expect": {
+    "output": "b"
+   }
+  },
+  {
+   "id": "ws.tilde_touching_after_value",
+   "template": "{{ 'a' ~}}  b",
+   "note": "MORS Logic §3: a '~' that touches the braces trims; it is not concatenation",
+   "expect": {
+    "output": "ab"
+   }
+  },
+  {
+   "id": "parse.dot_after_number_then_operator",
+   "template": "{{ 1. + 2 }}",
+   "note": "MORS Logic §3: a '.' after a number literal is an error at the '.'; only a final '1.' uses the end-of-input rule",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.dot_after_number_in_list",
+   "template": "{{ [1.] }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_bad_form_body",
+   "template": "{{#each x of [1]}}{{ x }}{{/each}}",
+   "note": "MORS Logic §10: a malformed #each header is one error, just after #each; its first word is still bound in the block",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_name_not_a_name",
+   "template": "{{#each 1 in [1]}}{{/each}}",
+   "note": "MORS Logic §10: a header that does not begin with a name followed by `in` is reported just after #each, as in parse.each_bad_form",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unclosed_inside_if",
+   "template": "{{#if true}}{{#each x in [1]}}{{/if}}",
+   "note": "MORS Logic §10: the {{/if}} does not match the open #each and closes nothing; both openers stay open",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 31
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.close_other_block",
+   "template": "{{#each x in [1]}}{{/if}}{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 19
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.else_twice",
+   "template": "{{#if true}}a{{#else}}b{{#else}}c{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 24
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.if_empty_condition",
+   "template": "{{#if}}x{{/if}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.syntax_error_hides_later_names",
+   "template": "{{ 1 = y }}",
+   "note": "MORS Logic §10: checking of an expression stops at its first syntax error",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_and_unknown_root",
+   "template": "{{ len() ~ x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 12
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unclosed_group_after_name",
+   "template": "{{ (x }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.chain_through_parens",
+   "template": "[{{ (1 / 0) * 2 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.chain_through_negation",
+   "template": "[{{ -('a' + 1) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.failed_call_then_arith",
+   "template": "[{{ abs('a') + 1 }}]",
+   "note": "MORS Logic §5: the null of a call that warned is carried through arithmetic without a further warning",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.silent_null_warns",
+   "template": "[{{ number('x') + 1 }}]",
+   "note": "MORS Logic §5: number() returns null without a warning, so the + warns",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.failed_argument_warns_again",
+   "template": "[{{ abs('a' + 1) }}]",
+   "note": "MORS Logic §5: the carried null does not pass into a function call: abs(null) warns",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "warn.loop_repeats",
+   "template": "{{#each i in [1, 2, 3]}}{{ 'a' + 1 }}{{/each}}",
+   "note": "MORS Logic §10: one warning per evaluation",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 32
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 32
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 32
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "root.index_space_before_bracket",
+   "template": "[{{ global.m [1] }}]",
+   "inputs": {
+    "global": {
+     "m": {
+      "1": "x"
+     }
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "each.not_iterable_second_line",
+   "template": "x\n  {{#each i in 5}}{{/each}}",
+   "expect": {
+    "output": "x\n",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 2,
+       "col": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.nested_key_non_map_second_tag",
+   "template": "{{#set chat.m = 1}}{{#set chat.m.k = 2}}",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 27
+      }
+     }
+    ],
+    "chat_after": {
+     "m": 1
+    }
+   }
+  },
+  {
+   "id": "root.index_list_integral_fraction_string",
+   "template": "[{{ global.l['1.0'] }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "note": "MORS Logic §4, §6: an integer index is a number or numeric string whose value is an integer",
+   "expect": {
+    "output": "[b]"
+   }
+  },
+  {
+   "id": "in.null_not_in",
+   "template": "{{ null not in 'x' }}|{{ null not in global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": 1
+     }
+    }
+   },
+   "expect": {
+    "output": "true|true"
+   }
+  },
+  {
+   "id": "fn.round_digits_numeric_string",
+   "template": "{{ round(2.5, '1') }}",
+   "expect": {
+    "output": "2.5"
+   }
+  },
+  {
+   "id": "fn.join_null_separator",
+   "template": "[{{ join(['a', 'b'], null) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.weighted_non_number_weight",
+   "template": "[{{ weighted(['a', 'b'], [1, 'x']) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.randint_integral_strings",
+   "template": "{{ randint(1.0, '6.0') }}",
+   "note": "MORS Logic §6: the same as randint(1, 6)",
+   "expect": {
+    "output": "5",
+    "draws": 1
+   }
+  },
+  {
+   "id": "fn.min_max_result_is_number",
+   "template": "{{ max('010', 9) }}|{{ max('1.50', 1) }}",
+   "expect": {
+    "output": "10|1.5"
+   }
+  },
+  {
+   "id": "fn.min_null",
+   "template": "[{{ min(null) }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.split_empty_by_empty",
+   "template": "{{ len(split('', '')) }}",
+   "expect": {
+    "output": "0"
+   }
+  },
+  {
+   "id": "fn.get_default_evaluated",
+   "template": "[{{ get(global.l, 0, random('a', 'b')) }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "note": "MORS Logic §6: d is evaluated like any argument; it is only not returned",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 1
+   }
+  },
+  {
+   "id": "fn.get_default_draws_when_unused",
+   "template": "{{ get(global.m, 'a', random('x', 'y')) }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": 1
+     }
+    }
+   },
+   "expect": {
+    "output": "1",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.random_list_and_scalar",
+   "template": "{{ random([1, 2], 3) }}",
+   "note": "MORS Logic §6: two arguments, so the population is [[1, 2], 3]",
+   "expect": {
+    "output": "3",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.random_null_population",
+   "template": "[{{ random(null) }}]",
+   "expect": {
+    "output": "[]",
+    "draws": 1
+   }
+  },
+  {
+   "id": "rand.order_list_items",
+   "template": "{{ [random('a', 'b'), random('c', 'd')] }}",
+   "expect": {
+    "output": "b, c",
+    "draws": [
+     {
+      "index": 0,
+      "result": "b"
+     },
+     {
+      "index": 1,
+      "result": "c"
+     }
+    ]
+   }
+  },
+  {
+   "id": "rand.order_index_before_concat",
+   "template": "{{ global.l[randint(0, 1)] ~ random('x', 'y') }}",
+   "inputs": {
+    "global": {
+     "l": [
+      "p",
+      "q"
+     ]
+    }
+   },
+   "expect": {
+    "output": "qx",
+    "draws": 2
+   }
+  },
+  {
+   "id": "rand.pick_held_returns_stored",
+   "template": "{{ pick(['1.0', '2'], 'k') }}",
+   "inputs": {
+    "picks": {
+     "k": 1
+    }
+   },
+   "note": "MORS Logic §9: the held 1 equals '1.0' (MORS Logic §5); the held value is returned, not the list element",
+   "expect": {
+    "output": "1",
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.pick_held_null",
+   "template": "[{{ pick([null, 'a'], 'k') }}]",
+   "inputs": {
+    "picks": {
+     "k": null
+    }
+   },
+   "note": "MORS Logic §9: a held null is a value, not an absent key",
+   "expect": {
+    "output": "[]",
+    "draws": 0,
+    "picks_after": {
+     "k": null
+    }
+   }
+  },
+  {
+   "id": "rand.weighted_total_not_finite",
+   "template": "[{{ weighted(['a', 'b'], global.w) }}]",
+   "inputs": {
+    "global": {
+     "w": [
+      1e+308,
+      1e+308
+     ]
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "rand.randint_width_not_finite",
+   "template": "[{{ randint(global.lo, global.hi) }}]",
+   "inputs": {
+    "global": {
+     "lo": -1e+308,
+     "hi": 1e+308
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ],
+    "draws": 0
+   }
+  },
+  {
+   "id": "fn.lower_final_sigma",
+   "template": "{{ lower('ΟΔΟΣ ΑΣ.') }}",
+   "expect": {
+    "output": "οδος ας."
+   }
+  },
+  {
+   "id": "fn.trim_es_whitespace_only",
+   "template": "[{{ trim('\\u{85}x\\u{3000}') }}]",
+   "note": "MORS Logic §2, §6: U+0085 is not ECMAScript whitespace; U+3000 is",
+   "expect": {
+    "output": "[x]"
+   }
+  },
+  {
+   "id": "out.map_control_escape",
+   "template": "{{ global.m }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a": "\u0001 /"
+     }
+    }
+   },
+   "expect": {
+    "output": "{\"a\":\"\\u0001 /\"}"
+   }
+  },
+  {
+   "id": "fn.round_extreme_digits",
+   "template": "[{{ round(1.5, 400) }}]|[{{ round(123.456, -400) }}]",
+   "note": "MORS Logic §6: the exact binary value rounded to 400 places is itself; to -400 places it is 0",
+   "expect": {
+    "output": "[1.5]|[0]"
+   }
+  },
+  {
+   "id": "limit.depth_built_value",
+   "template": "{{#each i in global.r}}{{#set turn.l = [turn.l]}}{{/each}}ok",
+   "inputs": {
+    "global": {
+     "r": {
+      "$range": 100
+     }
+    }
+   },
+   "note": "MORS Logic §10: a built list nested more than 64 levels deep exceeds depth",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "limit.size_block_set_before_trim",
+   "template": "{{#set turn.x}} {{ global.s }} {{/set}}ok",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1048576
+      ]
+     }
+    }
+   },
+   "note": "MORS Logic §10: the body of a block #set is bounded before it is trimmed",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "limit.size_stored_value",
+   "template": "{{#set turn.x = global.s}}ok",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       1048577
+      ]
+     }
+    }
+   },
+   "note": "MORS Logic §10: a variable is bounded after each write, like a built value",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size",
+    "turn_after": {}
+   }
+  },
+  {
+   "id": "limit.work_far",
+   "template": "{{#each i in global.r}}{{#set turn.n = len(global.s)}}{{/each}}ok",
+   "inputs": {
+    "global": {
+     "r": {
+      "$range": 10000
+     },
+     "s": {
+      "$repeat": [
+       "a",
+       100000
+      ]
+     }
+    }
+   },
+   "note": "MORS Logic §10: 10,000 calls of 100,000 units each, about 15 times the work bound",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "work"
+      }
+     }
+    ],
+    "limit": "work"
+   }
+  },
+  {
+   "id": "set.lint_key_into_scalar_untaken",
+   "template": "{{#if false}}{{#set chat.n.k = 1}}{{/if}}ok",
+   "inputs": {
+    "chatTypes": {
+     "n": "number"
+    }
+   },
+   "note": "MORS Preset §7.1 and the FORMAT fixture: a load-time lint, also for a #set that does not run",
+   "expect": {
+    "output": "ok",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 21
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.lint_key_into_scalar",
+   "template": "{{#set chat.n.k = 1}}{{ chat.n }}",
+   "inputs": {
+    "chatTypes": {
+     "n": "number"
+    },
+    "chat": {
+     "n": null
+    }
+   },
+   "note": "the lint warns at load; the write itself creates the map (MORS Logic §2), and a declared-type mismatch never blocks it (MORS Preset §9.2)",
+   "expect": {
+    "output": "{\"k\":1}",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ],
+    "chat_after": {
+     "n": {
+      "k": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "fn.choice_label_numeric_value",
+   "template": "{{ choice_label('muses', 1) }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       },
+       {
+        "value": "1",
+        "label": "One",
+        "text": "1"
+       }
+      ],
+      "separator": "\n"
+     }
+    }
+   },
+   "note": "MORS Preset §7.5 and the FORMAT fixture: values match by MORS Logic §5 equality",
+   "expect": {
+    "output": "One"
+   }
+  },
+  {
+   "id": "fn.choice_text_invalid_selection_skipped",
+   "template": "{{ choice_text('muses') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       },
+       {
+        "value": "1",
+        "label": "One",
+        "text": "1"
+       }
+      ],
+      "separator": "\n"
+     }
+    },
+    "opt": {
+     "muses": [
+      "zzz",
+      "cook"
+     ]
+    }
+   },
+   "expect": {
+    "output": "K"
+   }
+  },
+  {
+   "id": "cond.option_when_paren_opt",
+   "template": "(opt).a",
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.option_when_spaces_around_dot",
+   "template": "opt . a",
+   "kind": "expr",
+   "check": {
+    "kind": "option_when"
+   },
+   "inputs": {
+    "opt": {
+     "a": true
+    }
+   },
+   "expect": {
+    "value": true
+   }
+  },
+  {
+   "id": "cond.transform_control_tag",
+   "template": "{{#if true}}x{{/if}}",
+   "check": {
+    "kind": "transform"
+   },
+   "note": "MORS Preset §10.3 (FORMAT, kind transform): control tags are load errors; MORS Logic §10: one error per tag, at its {{",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.transform_tilde_trims_nothing",
+   "template": "a  {{~ chat.x ~}}  b",
+   "check": {
+    "kind": "transform"
+   },
+   "inputs": {
+    "chat": {
+     "x": "X"
+    }
+   },
+   "note": "MORS Preset §10.3 (FORMAT, kind transform): '~' is accepted and trims nothing",
+   "expect": {
+    "output": "a  X  b"
+   }
+  },
+  {
+   "id": "root.unsupplied_is_empty_map",
+   "template": "{{ card }}|{{ opt }}|{{ card == null }}",
+   "note": "FORMAT fixture: a root the row does not supply is an empty map",
+   "expect": {
+    "output": "{}|{}|false"
+   }
+  },
+  {
+   "id": "cond.limit_value_false",
+   "template": "len(global.s ~ global.s) > 0",
+   "kind": "expr",
+   "inputs": {
+    "global": {
+     "s": {
+      "$repeat": [
+       "a",
+       600000
+      ]
+     }
+    }
+   },
+   "note": "FORMAT fixture: an expr row that exceeds a limit has the value false, as a MORS Preset when",
+   "expect": {
+    "value": false,
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "rand.roll_draw_per_die",
+   "template": "{{ roll('2d6+1') }}",
+   "expect": {
+    "output": "7",
+    "draws": [
+     {
+      "index": 0,
+      "fn": "roll",
+      "result": 5
+     },
+     {
+      "index": 1,
+      "fn": "roll",
+      "result": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.computed_key_first",
+   "template": "{{ opt.muses[global.i] }}",
+   "inputs": {
+    "opt": {
+     "muses": [
+      "cook"
+     ]
+    },
+    "global": {
+     "i": 0
+    }
+   },
+   "expect": {
+    "output": "cook",
+    "reads": [
+     {
+      "path": "global.i",
+      "value": 0
+     },
+     {
+      "path": "opt.muses[0]",
+      "value": "cook"
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.choice_lookup_not_a_read",
+   "template": "{{ choice_text('muses') }}",
+   "inputs": {
+    "choices": {
+     "muses": {
+      "choices": [
+       {
+        "value": "cartographer",
+        "label": "The Cartographer",
+        "text": "C"
+       },
+       {
+        "value": "cook",
+        "label": "The Cook",
+        "text": "K"
+       },
+       {
+        "value": "liar",
+        "label": "The Liar"
+       },
+       {
+        "value": "1",
+        "label": "One",
+        "text": "1"
+       }
+      ],
+      "separator": "\n"
+     }
+    },
+    "opt": {
+     "muses": [
+      "cook"
+     ]
+    }
+   },
+   "note": "MORS Trace 0.3 §2.5: the option values that choice_label and choice_text look up are not reads",
+   "expect": {
+    "output": "K",
+    "reads": []
    }
   }
  ]
