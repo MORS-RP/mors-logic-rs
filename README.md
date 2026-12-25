@@ -1,5 +1,9 @@
 # MORS Logic for Rust
 
+[![@mors-rp/logic on npm](https://img.shields.io/npm/v/@mors-rp/logic?logo=npm&logoColor=white&color=cb3837)](https://www.npmjs.com/package/@mors-rp/logic)
+[![Monthly npm downloads](https://img.shields.io/npm/dm/@mors-rp/logic?color=007ec6)](https://www.npmjs.com/package/@mors-rp/logic)
+[![CI on main](https://img.shields.io/github/actions/workflow/status/MORS-RP/mors-logic-rs/conformance.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/MORS-RP/mors-logic-rs/actions/workflows/conformance.yml)
+
 Independent implementation of the MORS Logic 0.1 draft, revision 2, with the MORS Preset §7 reference host. The crate parses templates and expressions, checks their context, and evaluates valid items in a deterministic generation scope. It includes a command-line runner for `mors.logic.cases` 0.1.
 
 **775 of 775 rows pass in both Rust and WebAssembly** at MORS revision [e9c533a](https://github.com/MORS-RP/mors/tree/e9c533ae2c34d12c1bcf7dc7119285879693174a). [NOTES.md](NOTES.md) records the readings needed to get there, the host boundary and limits of the regex translation.
