@@ -87,9 +87,10 @@ pub(super) fn compare(key: &str, want: &Json, got: &Json) -> bool {
     }
     a.iter().zip(b).all(|(w, g)| {
         w.as_object().is_some_and(|fields| {
-            fields
-                .iter()
-                .all(|(k, v)| g.get(k).is_some_and(|actual| equal(v, actual)))
+            fields.iter().all(|(k, v)| match g.get(k) {
+                Some(actual) => equal(v, actual),
+                None => key == "reads" && k == "count" && v.as_f64() == Some(1.0),
+            })
         })
     })
 }

@@ -1,6 +1,7 @@
 //! Runner for mors.logic.cases 0.1. Row ids are only labels for failures.
 use mors_logic::{Check, Diagnostic, Evaluation, Kind, Scope, Value, parse_seed, splitmix64};
-use serde_json::{Value as Json, json};
+use serde::Deserialize;
+use serde_json::{Value as Json, json, value::RawValue};
 use std::{collections::BTreeMap, env, fs, process::ExitCode};
 
 type Result<T> = std::result::Result<T, String>;
@@ -9,34 +10,6 @@ mod compare;
 mod fixture;
 use compare::compare;
 use fixture::{context, scope, validate};
-
-// The fixture distinguishes pick keys from root paths. Keep first-read
-// order and count repeated snapshots until the value at a path changes.
-fn reads(e: &Evaluation) -> Json {
-    let mut records: Vec<Json> = Vec::new();
-    let mut latest: BTreeMap<&str, (usize, &Value)> = BTreeMap::new();
-    for (path, v) in &e.reads {
-        if let Some(&(i, last)) = latest.get(path.as_str())
-            && last == v
-        {
-            let count = records[i]["count"].as_u64().unwrap();
-            records[i]["count"] = json!(count + 1);
-            continue;
-        }
-        let mut r = json!({"value":v.json(),"count":1});
-        if let Some(key) = path
-            .strip_prefix("picks[")
-            .and_then(|p| p.strip_suffix(']'))
-        {
-            r["pick"] = serde_json::from_str(key).expect("held pick keys are JSON strings");
-        } else {
-            r["path"] = json!(path)
-        }
-        latest.insert(path, (records.len(), v));
-        records.push(r);
-    }
-    Json::Array(records)
-}
 
 fn diagnostic(d: &Diagnostic) -> Json {
     json!({"code":d.code,"pos":{"line":d.pos.line,"col":d.pos.col,"offset":d.pos.offset},"data":{"limit":d.limit}})
@@ -67,7 +40,7 @@ fn field(key: &str, expect: &Json, e: &Evaluation, s: &Scope) -> Result<Json> {
                 .map(|(k, v)| json!({"key":k,"value":v.json()}))
                 .collect(),
         ),
-        "reads" => reads(e),
+        "reads" => e.read_records(),
         "chat_after" => s.roots["chat"].json(),
         "turn_after" => s.roots["turn"].json(),
         "picks_after" => Json::Object(
@@ -156,35 +129,62 @@ fn check(row: &Json, defaults: &Json, kind: &str) -> Result<Outcome> {
     }
 }
 
+// Decode numbers one row at a time. An out-of-range input invalidates only
+// that row, and its id still participates in duplicate detection.
+#[derive(Deserialize)]
+struct Table<'a> {
+    format: String,
+    version: String,
+    defaults: Json,
+    #[serde(borrow)]
+    rows: Vec<&'a RawValue>,
+}
+
+#[derive(Deserialize)]
+struct Label {
+    id: String,
+}
+
 fn run() -> Result<ExitCode> {
     let path = env::args_os()
         .nth(1)
         .ok_or("usage: logic-table PATH/TO/logic-cases.json")?;
-    let table: Json = serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
-    if table["format"] != "mors.logic.cases" || table["version"] != "0.1" {
+    let data = fs::read(path).map_err(|e| e.to_string())?;
+    let table: Table = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
+    if table.format != "mors.logic.cases" || table.version != "0.1" {
         return Err("expected mors.logic.cases 0.1".into());
     }
-    let rows = table["rows"]
-        .as_array()
-        .filter(|r| !r.is_empty())
-        .ok_or("no rows")?;
+    let rows = table.rows;
+    if rows.is_empty() {
+        return Err("no rows".into());
+    }
+    let labels: Vec<_> = rows
+        .iter()
+        .map(|r| serde_json::from_str::<Label>(r.get()).ok().map(|l| l.id))
+        .collect();
+    let mut frequency = BTreeMap::new();
+    for id in labels.iter().flatten() {
+        *frequency.entry(id).or_insert(0) += 1;
+    }
     let mut counts = BTreeMap::new();
-    let mut ids = std::collections::BTreeSet::new();
     let (mut passed, mut invalid) = (0, 0);
-    for (index, row) in rows.iter().enumerate() {
-        let kind = row["kind"].as_str().unwrap_or("template");
-        let id = row["id"].as_str().unwrap_or("<missing>");
-        let outcome = if !row["id"].is_string() {
-            Err("missing or non-string id".into())
-        } else if !ids.insert(id) {
-            Err("duplicate id".into())
-        } else if row.get("kind").is_some() && !matches!(kind, "rng" | "expr") {
-            Err("kind must be expr, rng or omitted".into())
-        } else {
-            check(row, &table["defaults"], kind)
-        };
-        let result = match outcome {
+    for (index, (raw, label)) in rows.iter().zip(&labels).enumerate() {
+        let id = label.as_deref().unwrap_or("<missing>");
+        let outcome = (|| {
+            let label = label.as_ref().ok_or("missing or non-string id")?;
+            if frequency[label] > 1 {
+                return Err("duplicate id".into());
+            }
+            let row: Json = serde_json::from_str(raw.get()).map_err(|e| e.to_string())?;
+            let kind = match row.get("kind") {
+                None => "template",
+                Some(k) if k == "rng" => "rng",
+                Some(k) if k == "expr" => "expr",
+                _ => return Err("kind must be expr, rng or omitted".into()),
+            };
+            check(&row, &table.defaults, kind).map(|result| (kind, result))
+        })();
+        let (kind, result) = match outcome {
             Ok(valid) => valid,
             Err(reason) => {
                 invalid += 1;

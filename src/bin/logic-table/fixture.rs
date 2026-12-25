@@ -180,14 +180,68 @@ fn valid_diagnostic(d: &Json) -> bool {
     })
 }
 
-pub(super) fn validate(row: &Json, kind: &str) -> Result<()> {
-    for key in ["inputs", "check"] {
-        if row.get(key).is_some_and(|value| !value.is_object()) {
-            return Err(format!("{key} must be an object"));
+fn members(object: &Json, name: &str, allowed: &[&str]) -> Result<()> {
+    let fields = object
+        .as_object()
+        .ok_or_else(|| format!("{name} must be an object"))?;
+    for key in fields.keys() {
+        if !allowed.contains(&key.as_str()) {
+            return Err(format!("unknown {name} member {key}"));
         }
     }
-    if kind == "rng" && (row.get("seed").is_none() || row.get("template").is_some()) {
-        return Err("rng requires seed and k instead of template".into());
+    Ok(())
+}
+
+pub(super) fn validate(row: &Json, kind: &str) -> Result<()> {
+    members(
+        row,
+        "row",
+        &[
+            "id", "kind", "seed", "k", "template", "inputs", "check", "note", "reading", "expect",
+        ],
+    )?;
+    if let Some(inputs) = row.get("inputs") {
+        members(
+            inputs,
+            "inputs",
+            &[
+                "opt",
+                "turn",
+                "chat",
+                "global",
+                "char",
+                "user",
+                "card",
+                "persona",
+                "gen",
+                "model",
+                "history",
+                "time",
+                "group",
+                "source",
+                "draws_before",
+                "loops_before",
+                "picks",
+                "choices",
+                "chatTypes",
+                "turnTypes",
+            ],
+        )?;
+    }
+    if let Some(check) = row.get("check") {
+        let allowed: &[&str] = if kind == "template" {
+            &["kind", "wrapper", "chatVars", "choiceOptions"]
+        } else {
+            &["kind"]
+        };
+        members(check, "check", allowed)?;
+    }
+    if kind == "rng" {
+        if row.get("seed").is_none() || !row["k"].is_u64() || row.get("template").is_some() {
+            return Err("rng requires seed and k instead of template".into());
+        }
+    } else if row.get("k").is_some() || !row["template"].is_string() {
+        return Err("template and expr rows require a string template and no k".into());
     }
     let expected = row["expect"]
         .as_object()
