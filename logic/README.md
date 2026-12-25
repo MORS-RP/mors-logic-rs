@@ -1,6 +1,18 @@
 # @mors-rp/logic
 
-ESM bindings for the Rust implementation of MORS Logic 0.1 revision 2. Apache-2.0. Call `await init()` once before creating any programs or scopes. A browser loads the adjacent `pkg/logic_bg.wasm` asset over HTTP. Node, Bun and Deno can load local package files. Deno needs read permission. For a separate asset pipeline, pass a URL, a Response, bytes or a compiled WebAssembly.Module to `init`. The package exports the binary as `@mors-rp/logic/wasm`.
+ESM bindings for the Rust implementation of MORS Logic 0.1 revision 2. Apache-2.0.
+
+## Install
+
+```sh
+npm install @mors-rp/logic@0.2.0
+```
+
+This package implements [MORS Logic 0.1 revision 2](https://github.com/MORS-RP/mors/tree/e9c533ae2c34d12c1bcf7dc7119285879693174a) at commit `e9c533ae2c34d12c1bcf7dc7119285879693174a`. All 775 reference cases pass in both native Rust and WebAssembly (738 templates, 31 expressions, 6 RNG cases). In the 0.2.0 JS API the `count` field is optional. When upgrading from a 0.1.0 development build, use `read.count ?? 1`.
+
+## Usage
+
+Call `await init()` once before creating any programs or scopes. A browser loads the adjacent `pkg/logic_bg.wasm` asset over HTTP. Node, Bun and Deno can load local package files. Deno needs read permission. For a separate asset pipeline, pass a URL, a Response, bytes or a compiled WebAssembly.Module to `init`. The package exports the binary as `@mors-rp/logic/wasm`.
 
 ```js
 import { init, compile, Scope } from '@mors-rp/logic'
@@ -34,4 +46,4 @@ Read records follow Logic §4. Each has a `path` or held `pick` key, a snapshot 
 
 ## Source build
 
-From the Rust repository, install `wasm32-unknown-unknown` with rustup and install `wasm-bindgen-cli` version 0.2.130 with Cargo using `--locked`. Run `npm --prefix logic run build`. The wrapper and binary have no npm runtime dependencies. The release WASM is about 1.8 MiB uncompressed and 0.5 MiB compressed. Run `npm --prefix logic test` from the repository root to verify the 775 Logic cases through these bindings. The [TypeScript engine](https://github.com/MORS-RP/mors-js) also tests browser loading against its pinned package. See its [report](https://github.com/MORS-RP/mors-js/blob/main/NOTES.md) for exact measurements and the pinned MORS revision.
+From the Rust repository, install `wasm32-unknown-unknown` with rustup and install `wasm-bindgen-cli` version 0.2.130 with Cargo using `--locked`. Run `npm --prefix logic run build`. The wrapper and binary have no npm runtime dependencies. The release WASM is about 1.75 MiB uncompressed and 0.5 MiB compressed. Run `npm --prefix logic test` from the repository root to verify the 775 Logic cases through these bindings. The [TypeScript engine](https://github.com/MORS-RP/mors-js) also tests browser loading against its pinned dependency. See its [report](https://github.com/MORS-RP/mors-js/blob/main/NOTES.md) for exact measurements and the pinned MORS revision.

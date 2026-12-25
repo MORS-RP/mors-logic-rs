@@ -1,6 +1,6 @@
 {
   "name": "@mors-rp/logic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "Apache-2.0",
   "description": "MORS Logic compiled from Rust to WebAssembly",
@@ -21,5 +21,18 @@
   "scripts": {
     "build": "cargo build --manifest-path ../Cargo.toml --locked --release --lib --target wasm32-unknown-unknown && wasm-bindgen --target web --out-dir pkg --out-name logic ../target/wasm32-unknown-unknown/release/mors_logic.wasm",
     "test": "node test/conformance.mjs && node test/runtime.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MORS-RP/mors-logic-rs.git",
+    "directory": "logic"
+  },
+  "homepage": "https://github.com/MORS-RP/mors-logic-rs/tree/main/logic#readme",
+  "bugs": {
+    "url": "https://github.com/MORS-RP/mors-logic-rs/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

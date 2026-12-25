@@ -6,7 +6,7 @@ Independent implementation of the MORS Logic 0.1 draft, revision 2, with the MOR
 
 ## Reproduce from a clean clone
 
-Tested on Linux x86-64 with `rustc 1.100.1 (20ddd0171 2026-11-25)` and `cargo 1.100.1 (3acc79c0c 2026-11-05)`, edition 2024. The clone requires an authenticated GitHub CLI account with read access to this private repository. The original MORS repository is unnecessary.
+Tested on Linux x86-64 with `rustc 1.100.1 (20ddd0171 2026-11-25)` and `cargo 1.100.1 (3acc79c0c 2026-11-05)`, edition 2024. The reference table is included. The original MORS repository is unnecessary.
 
 ```sh
 gh repo clone MORS-RP/mors-logic-rs
@@ -68,6 +68,14 @@ For a custom host, set `Check.policy = Some(Policy { read, write, random })` per
 
 A limit rolls back the item's writes and new picks. Consumed draws, iterations and work still count. `Evaluation.read_positions` aligns with the raw reads, and `Evaluation.read_picks` identifies held keys by read index. The native runner and WASM binding both use `Evaluation::read_records()` (Logic §4). It groups reads by source position, evaluated path or held pick key, and JSON value. Records follow first completion order and omit `count` for a single occurrence. The WASM interface ships in [@mors-rp/logic](logic/README.md) and the [TypeScript engine](https://github.com/MORS-RP/mors-js) consumes that same interpreter. Building the native crate needs neither Node nor a WASM toolchain.
 
+## Install the npm bindings
+
+```sh
+npm install @mors-rp/logic@0.2.0
+```
+
+See the [JS API](logic/README.md) for a working example and the revision 2 migration note on optional read counts. The npm package version and the MORS specification version are independent.
+
 ## Verify the npm bindings
 
 The native and WebAssembly CI jobs both run the same fixture in this repository. For a local build with Node 24, use
@@ -81,7 +89,9 @@ cd logic
 npm pack
 ```
 
-The Node test prints the same three totals by kind and ends the table run with `Logic WASM 775/775`. The resulting tarball can be consumed by [MORS-RP/mors-js](https://github.com/MORS-RP/mors-js) without registry publication. CI also runs a generation-scope smoke test in Bun and Deno. See [the JS API](logic/README.md) for initialization and examples.
+The Node test prints the same three totals by kind and ends the table run with `Logic WASM 775/775`. CI also runs generation-scope smoke tests in Bun and Deno. The [npm workflow](.github/workflows/npm.yml) accepts a tag of the form `logic-v<version>` matching `logic/package.json`. It reuses the conformance build, skips existing versions and sends the tested archive to npm staging with provenance. The first release tag is `logic-v0.2.0`.
+
+Before tagging, make the repository public and configure the GitHub Actions secret `NPM_TOKEN` with granular “Read and write (stage only)” access to the package and no 2FA bypass. A maintainer reviews and approves the staged version with 2FA on npmjs.com. Confirm `npm view @mors-rp/logic@0.2.0 version` before migrating [the engine](https://github.com/MORS-RP/mors-js).
 
 ## License and fixture
 
