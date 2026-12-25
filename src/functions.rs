@@ -139,7 +139,10 @@ impl Engine<'_> {
     }
 
     fn choice(&mut self, id: &str, label: Option<&Value>) -> Effect<Value> {
-        let option = &self.scope.choices[id];
+        let Some(option) = self.scope.choices.get(id) else {
+            self.trace.missing_choices.push(id.to_owned());
+            return Err(Type);
+        };
         let choices = option["choices"].as_array().ok_or(Type)?;
         if let Some(value) = label {
             let item = choices

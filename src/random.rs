@@ -126,9 +126,12 @@ impl Engine<'_> {
                 if let Some(v) = self.scope.picks.as_ref().and_then(|p| p.get(key.as_ref()))
                     && list.iter().any(|e| e.equals(v))
                 {
+                    // Preserve the public path log. "picks" is not a host root,
+                    // and a JSON-quoted key is reversible for all Unicode strings.
+                    let quoted = serde_json::to_string(key.as_ref()).unwrap();
                     self.trace
                         .reads
-                        .push((format!("picks[{key:?}]"), v.clone()));
+                        .push((format!("picks[{quoted}]"), v.clone()));
                     return Ok(v.clone());
                 }
                 let v = self.draw("pick", |u| list[(u * list.len() as f64) as usize].clone())?;

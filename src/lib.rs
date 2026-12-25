@@ -228,6 +228,8 @@ pub struct Evaluation {
     pub diagnostics: Vec<Diagnostic>,
     pub draws: Vec<Draw>,
     pub reads: Vec<(String, Value)>,
+    /// Evaluated host lookups for which the fixture supplied no metadata.
+    pub missing_choices: Vec<String>,
     pub writes: Vec<Write>,
     pub picks: Vec<(String, Value)>,
     pub limit: Option<&'static str>,
