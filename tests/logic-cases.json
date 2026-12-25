@@ -1,7 +1,7 @@
 {
  "format": "mors.logic.cases",
  "version": "0.1",
- "description": "MORS Logic 0.1 test table (MORS Logic §12), format mors.logic.cases 0.1. The rows run against the fixture of the reference host, MORS Preset 0.1, that tests/FORMAT.md describes: its roots, its host functions choice_label and choice_text, its pick store and six kinds of template or expression (a row's 'check'). FORMAT also gives the comparison rules: a row compares only the members its 'expect' lists, except that a row without 'diagnostics' expects none. Each row: a template (or, with kind 'expr', an expression), inputs, a seed (default 42) and the expected result. Expectations are derived from the spec text; where the text does not decide, the row's 'reading' says which reading it rests on. 'note' and 'reading' are annotations and are never compared. Positions are 1-based line/column in UTF-16 units. A load error (logic.parse) points at the first character of the token that cannot be accepted, or just after the last character at the end of an expression, except where MORS Logic §2, §3 and §10 say otherwise (an invalid target, an invalid escape, a name error, a malformed #each header, recovery); an empty tag and an unterminated `{{` are reported at the tag's `{{` (MORS Logic §10). The 'check' member of an expected logic.parse 'data' and the 'reason' member of an expected logic.type 'data' use the table's own names; MORS Logic §10 makes them informative, so they are not compared. 'limit' uses the names of MORS Logic §10, which makes them normative. The notes of the rows added for MORS Logic revision 1 (the last 75) name the document of each section they cite (MORS Logic, MORS Preset, FORMAT); in the older rows, bare section numbers in notes and readings (§7.x, §10.4, §14) are those of MORS Preset 0.1, which keeps those numbers and points from them to MORS Logic. Written for this work; free to copy (CC0).",
+ "description": "MORS Logic 0.1 test table (MORS Logic §12), format mors.logic.cases 0.1. The rows run against the fixture of the reference host, MORS Preset 0.1, that tests/FORMAT.md describes: its roots, its host functions choice_label and choice_text, its pick store and six kinds of template or expression (a row's 'check'). FORMAT also gives the comparison rules: a row compares only the members its 'expect' lists, except that a row without 'diagnostics' expects none. Each row: a template (or, with kind 'expr', an expression), inputs, a seed (default 42) and the expected result. Expectations are derived from the spec text; where the text does not decide, the row's 'reading' says which reading it rests on. 'note' and 'reading' are annotations and are never compared. Positions are 1-based line/column in UTF-16 units. A load error (logic.parse) points at the first character of the token that cannot be accepted, or just after the last character at the end of an expression, except where MORS Logic §2, §3 and §10 say otherwise (an invalid target, an invalid escape, a name error, a malformed #each header, recovery); an empty tag and an unterminated `{{` are reported at the tag's `{{` (MORS Logic §10). The 'check' member of an expected logic.parse 'data' and the 'reason' member of an expected logic.type 'data' use the table's own names; MORS Logic §10 makes them informative, so they are not compared. 'limit' uses the names of MORS Logic §10, which makes them normative. The notes of the rows added for MORS Logic revisions 1 and 2 (the last 129) name the document of each section they cite (MORS Logic, MORS Preset, FORMAT); in the older rows, bare section numbers in notes and readings (§7.x, §10.4, §14) are those of MORS Preset 0.1, which keeps those numbers and points from them to MORS Logic. Written for this work; free to copy (CC0).",
  "defaults": {
   "seed": "42",
   "roots": {
@@ -10009,6 +10009,1911 @@
    "expect": {
     "output": "K",
     "reads": []
+   }
+  },
+  {
+   "id": "parse.set_target_stray_character",
+   "template": "{{#set turn.x-y = 1}}ok",
+   "note": "MORS Logic §2: the target runs to the first whitespace or '='; an invalid target is one error at its first character",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_target_non_ascii",
+   "template": "{{#set turn.é = 1}}ok",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_target_bracket",
+   "template": "{{#set turn.x[0] = 1}}ok",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.set_block_target_stray_character",
+   "template": "{{#set turn.x+1}}b{{/set}}ok",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.dot_after_number_spaced",
+   "template": "{{ 1 . }}",
+   "note": "MORS Logic §3: only a '.' directly after a number literal can leave it unfinished; '1 .' is an error at the '.'",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.dot_after_string_literal_end",
+   "template": "{{ 'a'. }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_header_not_a_word",
+   "template": "{{#each (x) in [1]}}a{{/each}}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_name_underscore",
+   "template": "{{#each _x in [1]}}a{{/each}}",
+   "note": "MORS Logic §3: a name starts with a letter, so `_x` is not of the form of a name",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.each_bad_form_word_bound",
+   "template": "{{#each x(y) in [1]}}{{ x }}{{/each}}",
+   "note": "MORS Logic §10: the first word is the run of letters, digits and '_' at the start of the header",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cond.forbidden_call_wrong_arity",
+   "template": "roll() > 1",
+   "kind": "expr",
+   "check": {
+    "kind": "condition"
+   },
+   "note": "MORS Logic §10: a forbidden call and a wrong arity are two errors, both at the name",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.unknown_function_before_syntax_error",
+   "template": "{{ foo(1 +) }}",
+   "note": "MORS Logic §10: the unknown function comes before the first syntax error",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 4
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 11
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.arity_hidden_by_syntax_error",
+   "template": "{{ abs(1, 2, 3 +) }}",
+   "note": "MORS Logic §10: arity is checked at the call's closing ')', which a syntax error hides",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.lint_with_parse_error",
+   "template": "{{#set chat.n.k = 1}}{{ 1 + }}",
+   "inputs": {
+    "chatTypes": {
+     "n": "number"
+    }
+   },
+   "note": "FORMAT, declarations: an item with load errors still reports the load-time lints of its tags",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     },
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 28
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.access_on_failed_null_warns_again",
+   "template": "[{{ user.name.first + 1 }}]",
+   "note": "MORS Logic §5: '.first' on the null is silent and ends the carried null, so '+' warns again",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 9
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 21
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.ternary_passes_ordinary_null",
+   "template": "[{{ (true ? 1 / 0 : 1) + 1 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 15
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 24
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.default_passes_ordinary_null",
+   "template": "[{{ default(abs('a'), null) + 1 }}]",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 29
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "arith.failed_key_warns_at_index",
+   "template": "[{{ global.l['a' + 1] }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      1
+     ]
+    }
+   },
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.read_value_is_snapshot",
+   "template": "{{#set turn.a = 1}}{{#set turn.s = turn}}{{#set turn.b = 2}}{{ turn.s }}",
+   "expect": {
+    "output": "{\"a\":1}"
+   }
+  },
+  {
+   "id": "each.list_evaluated_once",
+   "template": "{{#each x in turn.l}}{{#set turn.l = push(turn.l, x)}}{{/each}}{{ len(turn.l) }}",
+   "inputs": {
+    "turn": {
+     "l": [
+      1,
+      2
+     ]
+    }
+   },
+   "expect": {
+    "output": "4"
+   }
+  },
+  {
+   "id": "set.key_write_after_read",
+   "template": "{{#set turn.s = chat.m}}{{#set chat.m.k = 2}}{{ turn.s.k }}/{{ chat.m.k }}",
+   "inputs": {
+    "chat": {
+     "m": {
+      "k": 1
+     }
+    }
+   },
+   "expect": {
+    "output": "1/2"
+   }
+  },
+  {
+   "id": "fn.round_result_not_finite",
+   "template": "[{{ round(global.n, -308) }}]",
+   "inputs": {
+    "global": {
+     "n": 1.7976931348623157e+308
+    }
+   },
+   "note": "MORS Logic §6: a result beyond the largest double is null with logic.type, as for arithmetic (§5)",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "limit.depth_stored_host_value",
+   "template": "{{#set turn.x = global.d}}ok",
+   "inputs": {
+    "global": {
+     "d": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    [
+                                                                     []
+                                                                    ]
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "note": "MORS Logic §10: depth bounds the values size bounds, a variable after each write included",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth",
+    "turn_after": {}
+   }
+  },
+  {
+   "id": "limit.depth_function_result",
+   "template": "{{ len(get(global, 'd')) }}",
+   "inputs": {
+    "global": {
+     "d": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    [
+                                                                     []
+                                                                    ]
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "limit.depth_stored_host_value_64",
+   "template": "{{#set turn.x = global.d}}ok",
+   "inputs": {
+    "global": {
+     "d": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    []
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "expect": {
+    "output": "ok"
+   }
+  },
+  {
+   "id": "limit.depth_key_write_grows_map",
+   "template": "{{#each i in global.r}}{{#set turn.m.k = turn.m}}{{/each}}ok",
+   "inputs": {
+    "global": {
+     "r": {
+      "$range": 70
+     }
+    }
+   },
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "limit.depth_read_not_built",
+   "template": "{{ len(global.d) }}{{ global.d }}",
+   "inputs": {
+    "global": {
+     "d": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    [
+                                                                     []
+                                                                    ]
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "note": "MORS Logic §10: reading and outputting host data builds nothing",
+   "expect": {
+    "output": "1"
+   }
+  },
+  {
+   "id": "cond.transform_output_deep_value",
+   "template": "[{{ global.d }}]",
+   "check": {
+    "kind": "transform"
+   },
+   "inputs": {
+    "global": {
+     "d": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    [
+                                                                     []
+                                                                    ]
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "note": "MORS Preset §7.8: a transform tag's text is bounded by size; its value is neither built nor stored (MORS Logic §10)",
+   "expect": {
+    "output": "[]"
+   }
+  },
+  {
+   "id": "limit.depth_before_size",
+   "template": "{{ len([global.d]) }}",
+   "inputs": {
+    "global": {
+     "d": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    [
+                                                                     {
+                                                                      "$repeat": [
+                                                                       "a",
+                                                                       1048577
+                                                                      ]
+                                                                     }
+                                                                    ]
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "note": "MORS Logic §10: a value that exceeds depth and size at once reports depth",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "depth"
+      }
+     }
+    ],
+    "limit": "depth"
+   }
+  },
+  {
+   "id": "parse.matches_lone_script_name",
+   "template": "{{ matches('α', '\\\\p{Greek}') }}",
+   "note": "MORS Logic §7 (ECMAScript, for the `u` flag): a lone property name is a General_Category value or a binary property; a script needs Script= or sc=",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_script_property",
+   "template": "{{ matches('α', '\\\\p{Script=Greek}') }} {{ matches('α', '\\\\p{sc=Grek}') }}",
+   "expect": {
+    "output": "true true"
+   }
+  },
+  {
+   "id": "parse.matches_property_value_case",
+   "template": "{{ matches('α', '\\\\p{Script=greek}') }}",
+   "note": "MORS Logic §7: property names and values are case-sensitive",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "parse.matches_property_name_case",
+   "template": "{{ matches('α', '\\\\p{letter}') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 17
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fn.matches_extended_pictographic",
+   "template": "{{ matches('😀', '\\\\p{Extended_Pictographic}') }}",
+   "note": "MORS Logic §7: property names are those of the current ECMAScript edition for the `u` flag; only syntax stops at ES2018",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "fn.matches_complement_alias_not_broad",
+   "template": "{{ matches('ab', '[\\\\p{L}\\\\P{Letter}]*[\\\\p{L}\\\\P{Letter}]*') }}",
+   "note": "MORS Logic §7: [\\p{X}\\P{X}] is broad only with X spelled the same in both escapes",
+   "expect": {
+    "output": "true"
+   }
+  },
+  {
+   "id": "parse.matches_complement_set_adjacent",
+   "template": "{{ matches('ab', '[\\\\p{L}\\\\P{L}]*[\\\\p{L}\\\\P{L}]*') }}",
+   "expect": {
+    "diagnostics": [
+     {
+      "code": "logic.parse",
+      "pos": {
+       "line": 1,
+       "col": 18
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "set.key_into_declared_scalar_number",
+   "template": "{{#set chat.n.k = 1}}ok",
+   "inputs": {
+    "chatTypes": {
+     "n": "number"
+    },
+    "chat": {
+     "n": 5
+    }
+   },
+   "note": "FORMAT, declarations: the load lint, then the run-time non-map in the way (MORS Logic §2)",
+   "expect": {
+    "output": "ok",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     },
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ],
+    "writes": [],
+    "chat_after": {
+     "n": 5
+    }
+   }
+  },
+  {
+   "id": "set.key_into_declared_scalar_map",
+   "template": "{{#set chat.n.k = 1}}ok",
+   "inputs": {
+    "chatTypes": {
+     "n": "number"
+    },
+    "chat": {
+     "n": {}
+    }
+   },
+   "note": "FORMAT, declarations: the run-time type check applies to a write of the whole variable; a key-path write has only the load lint",
+   "expect": {
+    "output": "ok",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 8
+      }
+     }
+    ],
+    "writes": [
+     {
+      "target": "chat.n.k",
+      "value": 1,
+      "staged": true
+     }
+    ],
+    "chat_after": {
+     "n": {
+      "k": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "cond.transform_comment_line_kept",
+   "template": "a\n{{// c }}\nb",
+   "check": {
+    "kind": "transform"
+   },
+   "note": "MORS Preset §10.3: replacement text is literal; the standalone-line rule does not apply",
+   "expect": {
+    "output": "a\n\nb"
+   }
+  },
+  {
+   "id": "limit.transform_tag_size",
+   "template": "{{ chat.s }}",
+   "check": {
+    "kind": "transform"
+   },
+   "inputs": {
+    "chat": {
+     "s": {
+      "$repeat": [
+       "a",
+       1048577
+      ]
+     }
+    }
+   },
+   "note": "MORS Preset §7.8: the size limit bounds the text of each transform tag",
+   "expect": {
+    "output": "",
+    "diagnostics": [
+     {
+      "code": "logic.limit",
+      "data": {
+       "limit": "size"
+      }
+     }
+    ],
+    "limit": "size"
+   }
+  },
+  {
+   "id": "fn.choice_label_first_equal",
+   "template": "{{ choice_label('o', '01') }}",
+   "inputs": {
+    "choices": {
+     "o": {
+      "choices": [
+       {
+        "value": 1,
+        "label": "One",
+        "text": "A"
+       },
+       {
+        "value": "01",
+        "label": "Zero-one",
+        "text": "B"
+       },
+       {
+        "value": "x",
+        "label": "Ex"
+       }
+      ]
+     }
+    }
+   },
+   "note": "MORS Preset §7.5: the first choice, in declaration order, whose value equals (MORS Logic §5)",
+   "expect": {
+    "output": "One"
+   }
+  },
+  {
+   "id": "fn.choice_text_equal_values",
+   "template": "[{{ choice_text('o') }}]",
+   "inputs": {
+    "choices": {
+     "o": {
+      "choices": [
+       {
+        "value": 1,
+        "label": "One",
+        "text": "A"
+       },
+       {
+        "value": "01",
+        "label": "Zero-one",
+        "text": "B"
+       },
+       {
+        "value": "x",
+        "label": "Ex"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "o": "1.0"
+    }
+   },
+   "expect": {
+    "output": "[A\n\nB]"
+   }
+  },
+  {
+   "id": "fn.choice_text_each_choice_once",
+   "template": "[{{ choice_text('o') }}]",
+   "inputs": {
+    "choices": {
+     "o": {
+      "choices": [
+       {
+        "value": 1,
+        "label": "One",
+        "text": "A"
+       },
+       {
+        "value": "01",
+        "label": "Zero-one",
+        "text": "B"
+       },
+       {
+        "value": "x",
+        "label": "Ex"
+       }
+      ]
+     }
+    },
+    "opt": {
+     "o": [
+      1,
+      "01"
+     ]
+    }
+   },
+   "expect": {
+    "output": "[A\n\nB]"
+   }
+  },
+  {
+   "id": "reads.same_chain_two_places",
+   "template": "{{ global.x }}{{ global.x }}",
+   "inputs": {
+    "global": {
+     "x": 1
+    }
+   },
+   "note": "MORS Logic §4: identical reads share path, position and value; two places are two records",
+   "expect": {
+    "output": "11",
+    "reads": [
+     {
+      "path": "global.x",
+      "value": 1
+     },
+     {
+      "path": "global.x",
+      "value": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.loop_count",
+   "template": "{{#each i in [1, 2, 3]}}{{ global.x }}{{/each}}",
+   "inputs": {
+    "global": {
+     "x": 1
+    }
+   },
+   "expect": {
+    "output": "111",
+    "reads": [
+     {
+      "path": "global.x",
+      "value": 1,
+      "count": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.loop_value_returns",
+   "template": "{{#each i in [1, 2, 1]}}{{#set turn.v = i}}{{ turn.v }}{{/each}}",
+   "note": "MORS Logic §4: identical reads are listed once, at the first, also when another value came between",
+   "expect": {
+    "output": "121",
+    "reads": [
+     {
+      "path": "turn.v",
+      "value": 1,
+      "count": 2
+     },
+     {
+      "path": "turn.v",
+      "value": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.around_write",
+   "template": "{{ turn.v }}{{#set turn.v = 1}}{{ turn.v }}",
+   "expect": {
+    "output": "1",
+    "reads": [
+     {
+      "path": "turn.v",
+      "value": null
+     },
+     {
+      "path": "turn.v",
+      "value": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.quoted_keys",
+   "template": "{{ global.m['a b'] }}{{ global.m[\"q\\\"x\"] }}{{ global.m.k }}{{ global.m['k'] }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "a b": 1,
+      "q\"x": 2,
+      "k": 3
+     }
+    }
+   },
+   "expect": {
+    "output": "1233",
+    "reads": [
+     {
+      "path": "global.m[\"a b\"]",
+      "value": 1
+     },
+     {
+      "path": "global.m[\"q\\\"x\"]",
+      "value": 2
+     },
+     {
+      "path": "global.m.k",
+      "value": 3
+     },
+     {
+      "path": "global.m[\"k\"]",
+      "value": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.held_pick_twice",
+   "template": "{{ pick(global.l, 'k') }}{{ pick(global.l, 'k') }}",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b"
+     ]
+    },
+    "picks": {
+     "k": "b"
+    }
+   },
+   "note": "MORS Logic §4: a held-pick read is at the start of its call, after the reads of its arguments",
+   "expect": {
+    "output": "bb",
+    "draws": 0,
+    "reads": [
+     {
+      "path": "global.l",
+      "value": [
+       "a",
+       "b"
+      ]
+     },
+     {
+      "pick": "k",
+      "value": "b"
+     },
+     {
+      "path": "global.l",
+      "value": [
+       "a",
+       "b"
+      ]
+     },
+     {
+      "pick": "k",
+      "value": "b"
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.held_pick_in_loop",
+   "template": "{{#each i in [1, 2]}}{{ pick(global.l, 'k') }}{{/each}}",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b"
+     ]
+    },
+    "picks": {
+     "k": "b"
+    }
+   },
+   "expect": {
+    "output": "bb",
+    "reads": [
+     {
+      "path": "global.l",
+      "value": [
+       "a",
+       "b"
+      ],
+      "count": 2
+     },
+     {
+      "pick": "k",
+      "value": "b",
+      "count": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.pick_stored_then_held",
+   "template": "{{ pick(['a', 'b'], 'k') }}{{ pick(['a', 'b'], 'k') }}",
+   "note": "MORS Logic §9: the second call is answered by the element the first one stored",
+   "expect": {
+    "output": "bb",
+    "draws": 1,
+    "picks": [
+     {
+      "key": "k",
+      "value": "b"
+     }
+    ],
+    "reads": [
+     {
+      "pick": "k",
+      "value": "b"
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.loop_locals_not_reads",
+   "template": "{{#each x in global.l}}{{ x }}{{ loop.index }}{{/each}}",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "output": "a0b1",
+    "reads": [
+     {
+      "path": "global.l",
+      "value": [
+       "a",
+       "b"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.index_spelling",
+   "template": "{{ global.l[1.0] }}{{ global.l['1'] }}{{ global.l[-1] }}",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "output": "bbb",
+    "reads": [
+     {
+      "path": "global.l[1]",
+      "value": "b"
+     },
+     {
+      "path": "global.l[\"1\"]",
+      "value": "b"
+     },
+     {
+      "path": "global.l[-1]",
+      "value": "b"
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.null_key",
+   "template": "[{{ global.l[null] }}]",
+   "inputs": {
+    "global": {
+     "l": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "note": "MORS Logic §4: a computed key is written in its RFC 8785 form",
+   "expect": {
+    "output": "[]",
+    "diagnostics": [
+     {
+      "code": "logic.type",
+      "pos": {
+       "line": 1,
+       "col": 13
+      }
+     }
+    ],
+    "reads": [
+     {
+      "path": "global.l[null]",
+      "value": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "reads.parenthesised_chain",
+   "template": "{{ (global.m).k }}",
+   "inputs": {
+    "global": {
+     "m": {
+      "k": 3
+     }
+    }
+   },
+   "note": "MORS Logic §4: an access chain starts at a root name; a parenthesised chain ends at its ')'",
+   "expect": {
+    "output": "3",
+    "reads": [
+     {
+      "path": "global.m",
+      "value": {
+       "k": 3
+      }
+     }
+    ]
    }
   }
  ]
