@@ -43,7 +43,7 @@ export interface Evaluation {
   unsupported: boolean
   limit?: string
   missingChoices: string[]
-  reads: { pos: Diagnostic['pos']; path?: string; pick?: string; count: number; value: Json }[]
+  reads: { pos: Diagnostic['pos']; path?: string; pick?: string; count?: number; value: Json }[]
   draws: { pos: Diagnostic['pos']; index: number; fn: string; result: Json; u: number }[]
   writes: { pos: Diagnostic['pos']; target: string; value: Json; staged: boolean }[]
   picks: { key: string; value: Json }[]

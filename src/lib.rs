@@ -277,6 +277,8 @@ pub struct Evaluation {
     pub reads: Vec<(String, Value)>,
     /// Source start for each completed access, including held picks.
     pub read_positions: Vec<Position>,
+    /// Held keys by raw read index, distinct from any host root named "picks".
+    pub read_picks: BTreeMap<usize, String>,
     /// Evaluated host lookups for which the fixture supplied no metadata.
     pub missing_choices: Vec<String>,
     pub writes: Vec<Write>,
@@ -291,7 +293,7 @@ fn whitespace(c: char) -> bool {
 }
 
 impl Evaluation {
-    /// MORS Trace §2.5 groups identical reads at one source position.
+    /// Logic §4 groups identical reads at one source position.
     /// Preserve the order in which distinct values are first encountered.
     pub fn read_records(&self) -> Json {
         use serde_json::json;
@@ -300,8 +302,9 @@ impl Evaluation {
         // Loops commonly read the same immutable root thousands of times.
         // Avoid allocating its JSON tree or serializing it on every iteration.
         let mut last = BTreeMap::<_, (&Value, usize)>::new();
-        for ((path, v), pos) in self.reads.iter().zip(&self.read_positions) {
-            let site = (pos.offset, path);
+        for (index, ((path, v), pos)) in self.reads.iter().zip(&self.read_positions).enumerate() {
+            let pick = self.read_picks.get(&index);
+            let site = (pos.offset, path, pick);
             if let Some(&(prev, i)) = last.get(&site) {
                 use std::sync::Arc;
                 let unchanged = match (prev, v) {
@@ -312,29 +315,29 @@ impl Evaluation {
                 };
                 if unchanged {
                     let r = &mut records[i];
-                    r["count"] = json!(r["count"].as_u64().unwrap() + 1);
+                    r["count"] = json!(r["count"].as_u64().unwrap_or(1) + 1);
                     continue;
                 }
             }
-            let value = v.json();
-            let key = (site, value.to_string());
+            // Canonical JSON equates signed zeros and preserves JSON types
+            // (Logic equality would also equate 1 and "1").
+            let mut canonical = String::new();
+            v.render(&mut canonical, true, usize::MAX).unwrap();
+            let key = (site, canonical);
             if let Some(&i) = groups.get(&key) {
                 last.insert(site, (v, i));
                 let r: &mut Json = &mut records[i];
-                r["count"] = json!(r["count"].as_u64().unwrap() + 1);
+                r["count"] = json!(r["count"].as_u64().unwrap_or(1) + 1);
                 continue;
             }
             last.insert(site, (v, records.len()));
             groups.insert(key, records.len());
-            let mut r = json!({"value":value,"count":1,"pos":{"line":pos.line,"col":pos.col,"offset":pos.offset}});
-            if let Some(k) = path
-                .strip_prefix("picks[")
-                .and_then(|k| k.strip_suffix(']'))
-                && let Ok(Json::String(key)) = serde_json::from_str(k)
-            {
+            let mut r = json!({"pos":{"line":pos.line,"col":pos.col,"offset":pos.offset}});
+            r["value"] = v.json();
+            if let Some(key) = pick {
                 r["pick"] = json!(key);
             } else {
-                r["path"] = json!(path)
+                r["path"] = json!(path);
             }
             records.push(r);
         }

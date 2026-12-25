@@ -41,12 +41,17 @@ impl Scope {
             };
             let mut keys = target.split('.');
             let root = keys.next().unwrap();
-            let types = if let Some(policy) = &program.policy {
-                &policy.write[root].types
-            } else if root == "chat" {
-                &self.chat_types
-            } else {
-                &self.turn_types
+            // Recovered instructions can refer to an unknown or read-only root.
+            let types = match &program.policy {
+                Some(policy) => {
+                    let Some(grant) = policy.write.get(root) else {
+                        continue;
+                    };
+                    &grant.types
+                }
+                None if root == "chat" => &self.chat_types,
+                None if root == "turn" => &self.turn_types,
+                None => continue,
             };
             let Some(name) = keys.next() else { continue };
             let ty = types.get(name);
@@ -149,7 +154,7 @@ enum Task {
     Apply(Id),
     Lazy(Id, usize),
     Truth,
-    Fallback,
+    Fallback(Id),
     BranchValue,
 }
 
@@ -220,11 +225,7 @@ impl Engine<'_> {
                 path.push_str(key.string().unwrap())
             } else {
                 path.push('[');
-                if let Str(s) = key {
-                    path.push_str(&serde_json::to_string(s.as_ref()).unwrap())
-                } else {
-                    path.push_str(&key.output())
-                }
+                key.render(path, true, usize::MAX).unwrap();
                 path.push(']');
             }
         }
@@ -338,7 +339,7 @@ impl Engine<'_> {
                     if matches!(task, Visit(..))
                         && matches!(
                             node.form,
-                            Form::Root(_) | Form::Member(..) | Form::Index(..) | Form::Group(_)
+                            Form::Root(_) | Form::Member(..) | Form::Index(..)
                         )
                     {
                         tasks.push(Record);
@@ -350,7 +351,9 @@ impl Engine<'_> {
                     match &node.form {
                         Form::Root(name) => values.push(self.root(name)),
                         Form::Literal(v) => values.push(self.built(v.clone())?.into()),
-                        Form::Group(inner) => tasks.push(Base(*inner, d + 1)),
+                        // A closing parenthesis completes the inner access chain,
+                        // even when a member or index follows the group.
+                        Form::Group(inner) => tasks.push(Visit(*inner, d + 1)),
                         Form::Member(base, _) => tasks.extend([Apply(id), Base(*base, d)]),
                         Form::Index(base, key) => {
                             tasks.extend([Apply(id), Visit(*key, d + 1), Base(*base, d)])
@@ -392,25 +395,28 @@ impl Engine<'_> {
                         Form::Call(_, args, _) => {
                             self.charge(first.value.work())?;
                             if first.value == Null || first.value.string() == Some("") {
-                                tasks.extend([Fallback, Visit(args[1], d + 1)])
+                                tasks.extend([Fallback(id), Visit(args[1], d + 1)])
                             } else {
-                                values.push(first)
+                                values.push(self.built(first.value)?.into())
                             }
                         }
                         _ => unreachable!(),
                     }
                 }
-                Fallback | Truth | BranchValue => {
-                    let slot = values.pop().unwrap();
-                    if matches!(task, Truth) {
-                        values.push(Bool(slot.value.truthy()).into())
-                    } else {
-                        if matches!(task, Fallback) {
-                            self.charge(slot.value.work())?;
+                Fallback(_) | Truth | BranchValue => {
+                    let value = values.pop().unwrap().value;
+                    let result = match task {
+                        Fallback(id) => {
+                            self.at = nodes[id].at;
+                            self.charge(value.work())?;
+                            self.built(value)?
                         }
-                        // Only parentheses and arithmetic carry a failed null.
-                        values.push(slot.value.into())
-                    }
+                        Truth => Bool(value.truthy()),
+                        BranchValue => value,
+                        _ => unreachable!(),
+                    };
+                    // Only parentheses and arithmetic carry a failed null.
+                    values.push(result.into())
                 }
                 Apply(id) => {
                     self.at = nodes[id].at;
@@ -561,10 +567,19 @@ impl Engine<'_> {
                 Tag::Emit(id) => {
                     let v = self.eval(*id)?;
                     if self.program.kind == Kind::Transform {
-                        self.built(v.clone())?;
+                        // Only the rendered tag text is built here. A host value
+                        // can be arbitrarily deep and still produce little text.
+                        let mut text = String::new();
+                        v.render(&mut text, false, MAX_BYTES)
+                            .map_err(|_| Fault::Limit("size"))?;
+                        if text.len() > MAX_BYTES - out.len() {
+                            return Err(Fault::Limit(limit));
+                        }
+                        out.push_str(&text);
+                    } else {
+                        v.render(&mut out, false, MAX_BYTES)
+                            .map_err(|_| Fault::Limit(limit))?;
                     }
-                    v.render(&mut out, false, MAX_BYTES)
-                        .map_err(|_| Fault::Limit(limit))?;
                 }
                 Tag::Test(id, to) => {
                     if !self.eval(*id)?.truthy() {

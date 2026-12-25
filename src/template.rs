@@ -34,6 +34,14 @@ struct Token<'a> {
     raw: Option<&'a str>,
 }
 
+// Targets have no quoting syntax. Even a stray quote is part of the one
+// invalid target and must not hide this tag's closing braces or the next tag.
+fn target_end(args: &str) -> usize {
+    args.char_indices()
+        .find(|&(i, c)| whitespace(c) || c == '=' || args[i..].starts_with("}}"))
+        .map_or(args.len(), |(i, _)| i)
+}
+
 fn tag(text: &str, at: usize) -> Option<Token<'_>> {
     let left = text[at + 2..].starts_with('~');
     let body = &text[at + 2 + usize::from(left)..];
@@ -42,10 +50,15 @@ fn tag(text: &str, at: usize) -> Option<Token<'_>> {
     let close = if start.starts_with("//") {
         start.find("}}")?
     } else {
+        let scan_from = head_rest(start, "#set").map_or(0, |rest| {
+            let args = rest.trim_start_matches(whitespace);
+            start.len() - args.len() + target_end(args)
+        });
         let mut quote = None;
-        let mut chars = start.char_indices();
+        let mut chars = start[scan_from..].char_indices();
         loop {
             let (i, c) = chars.next()?;
+            let i = scan_from + i;
             if let Some(q) = quote {
                 if c == '\\' {
                     chars.next();
@@ -307,9 +320,7 @@ impl Compiler {
             } else if let Some(rest) = head_rest(head, "#set") {
                 let args = rest.trim_start_matches(whitespace);
                 let pos = base + head.len() - args.len();
-                let end = args
-                    .find(|c| whitespace(c) || c == '=')
-                    .unwrap_or(args.len());
+                let end = target_end(args);
                 let target = &args[..end];
                 let tail = args[end..].trim_start_matches(whitespace);
                 if !valid_target(target, check) {

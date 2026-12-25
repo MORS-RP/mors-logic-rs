@@ -418,7 +418,7 @@ impl Compiler {
                         if s == "."
                             && ts[i].s.is_empty()
                             && matches!(self.nodes[lhs].form, Form::Literal(Value::Num(_)))
-                            && !ts[i - 2].s.contains('.')
+                            && ts[i - 2].at + ts[i - 2].s.len() == at
                         {
                             return Err(ts[i].at);
                         }

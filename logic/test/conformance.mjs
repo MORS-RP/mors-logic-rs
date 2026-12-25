@@ -10,8 +10,10 @@ await init()
 function expand(value) {
   if (Array.isArray(value)) return value.map(expand)
   if (value === null || typeof value !== 'object') return value
-  if ('$range' in value) return Array.from({ length: value.$range }, (_, i) => i)
-  if ('$repeat' in value) return value.$repeat[0].repeat(value.$repeat[1])
+  if (Object.keys(value).length === 1) {
+    if ('$range' in value) return Array.from({ length: value.$range }, (_, i) => i)
+    if ('$repeat' in value) return value.$repeat[0].repeat(value.$repeat[1])
+  }
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, expand(v)]))
 }
 
@@ -86,7 +88,10 @@ function check(row) {
       if (k === 'diagnostics') assert.ok(diagnostics(want, got), k)
       else if (['draws', 'writes', 'reads', 'picks'].includes(k) && Array.isArray(want)) {
         assert.equal(got.length, want.length, k)
-        want.forEach((v, i) => assert.ok(fields(v, got[i]), k + '[' + i + ']'))
+        want.forEach((v, i) => {
+          const record = k === 'reads' ? { count: 1, ...got[i] } : got[i]
+          assert.ok(fields(v, record), k + '[' + i + ']')
+        })
       } else assert.deepEqual(got, want, k)
     }
   } finally {
@@ -96,15 +101,29 @@ function check(row) {
 }
 
 assert.equal(table.format, 'mors.logic.cases')
+assert.equal(table.version, '0.1')
 assert.ok(table.rows.length > 0)
 const ids = new Set()
+const counts = new Map()
+let passed = 0
 for (const row of table.rows) {
   assert.ok(row.expect && row.id && !ids.has(row.id), 'Malformed or duplicate row ' + row.id)
   ids.add(row.id)
+  const kind = row.kind ?? 'template'
+  if (!counts.has(kind)) counts.set(kind, { passed: 0, total: 0 })
+  const count = counts.get(kind)
+  count.total++
   try {
     check(row)
+    count.passed++
+    passed++
   } catch (error) {
-    throw new Error('Logic WASM failed at ' + row.id, { cause: error })
+    console.error('FAIL', row.id, String(error).replaceAll('\n', ' '))
+    process.exitCode = 1
   }
 }
-console.log('Logic WASM', ids.size + '/' + table.rows.length)
+for (const kind of [...counts.keys()].sort()) {
+  const count = counts.get(kind)
+  console.log(kind, count.passed + '/' + count.total)
+}
+console.log('Logic WASM', passed + '/' + table.rows.length)

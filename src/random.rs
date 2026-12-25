@@ -130,8 +130,10 @@ impl Engine<'_> {
                 if let Some(v) = self.scope.picks.as_ref().and_then(|p| p.get(key.as_ref()))
                     && list.iter().any(|e| e.equals(v))
                 {
-                    // Preserve the public path log. "picks" is not a host root,
-                    // and a JSON-quoted key is reversible for all Unicode strings.
+                    // Keep the legacy raw path, but record its kind explicitly.
+                    self.trace
+                        .read_picks
+                        .insert(self.trace.reads.len(), key.to_string());
                     self.trace.read_positions.push(self.position());
                     let quoted = serde_json::to_string(key.as_ref()).unwrap();
                     self.trace

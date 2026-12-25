@@ -334,6 +334,27 @@ fn header_recovery_and_target_boundaries() {
     assert_eq!(errors.len(), 2);
     assert_eq!(errors[0].pos.col, 8);
     assert_eq!(errors[1].pos.offset, s.rfind("#each").unwrap() + 5);
+    let s = "{{#set turn.x' = '}}'}}{{bad}}";
+    let errors = Program::template(s, &Check::default()).err().unwrap();
+    assert_eq!(errors.len(), 2);
+    assert_eq!(errors[0].pos.offset, s.find("turn").unwrap());
+    assert_eq!(errors[1].pos.offset, s.find("bad").unwrap());
+}
+
+#[test]
+fn terminal_dot_after_a_number_requires_direct_contact() {
+    for (source, offset) in [
+        ("1. ", 2),
+        ("1 . ", 2),
+        ("1.5. ", 4),
+        ("1.5 . ", 4),
+        ("1. + 2", 1),
+    ] {
+        let errors = Program::expression(source, &Check::default())
+            .err()
+            .unwrap();
+        assert_eq!(errors[0].pos.offset, offset, "{source}");
+    }
 }
 
 #[test]
@@ -405,6 +426,136 @@ fn capability_policy_and_positioned_reads() {
     assert!(result.writes[0].staged);
     let reads = result.read_records();
     assert_eq!(reads[0]["count"], 2);
-    assert_eq!(reads[1]["count"], 1);
+    assert!(reads[1].get("count").is_none());
     assert_eq!(reads[1]["pos"]["offset"], source.rfind("world").unwrap());
+}
+
+#[test]
+fn read_identity_uses_json_values_and_first_completion_order() {
+    let source = "{{#each i in [0,'0',-0,1,'0']}}{{#set turn.v=i}}{{turn.v}}{{/each}}";
+    let reads = Scope::new(0).run(&template(source)).read_records();
+    let offset = source.rfind("turn").unwrap();
+    let pos = json!({"line":1, "col":offset+1, "offset":offset});
+    assert_eq!(
+        reads,
+        json!([
+            {"path":"turn.v","pos":pos,"value":0.0,"count":2},
+            {"path":"turn.v","pos":pos,"value":"0","count":2},
+            {"path":"turn.v","pos":pos,"value":1.0}
+        ])
+    );
+}
+
+#[test]
+fn grouped_chain_finishes_before_a_suffix_and_keys_use_canonical_json() {
+    let mut scope = Scope::new(0);
+    scope.set_root(
+        "global",
+        json!({"m":{"k":true}, "key":{"z":null,"a":[1,"a b"]}}),
+    );
+    scope.set_root("opt", json!({"k":"k"}));
+    let source = "😀\r\n{{((global.m))[opt.k]}}{{global.absent[global.key][[null,false,-0]]}}";
+    let result = scope.run(&template(source));
+    assert_eq!(result.output, "😀\r\ntrue");
+    assert!(result.diagnostics.is_empty());
+    let reads = result.read_records();
+    assert_eq!(
+        reads[0],
+        json!({"path":"global.m","value":{"k":true},"pos":{"line":2,"col":5,"offset":8}})
+    );
+    assert_eq!(reads[1]["path"], "opt.k");
+    assert_eq!(reads[2]["path"], "global.key");
+    assert_eq!(
+        reads[3]["path"],
+        r#"global.absent[{"a":[1,"a b"],"z":null}][[null,false,0]]"#
+    );
+    assert_eq!(reads.as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn held_pick_is_distinct_from_a_custom_root_named_picks() {
+    let check = Check {
+        policy: Some(mors_logic::Policy {
+            read: vec!["picks".into()],
+            random: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let mut scope = Scope::new(0);
+    scope.set_root("picks", json!({"a": 1}));
+    scope
+        .picks
+        .as_mut()
+        .unwrap()
+        .insert("a".into(), Value::Num(1.));
+    let source = "{{picks['a']}}{{pick([1], 'a')}}";
+    let result = scope.evaluate("", source, &check, false);
+    assert_eq!(
+        result.read_records(),
+        json!([
+            {"path":"picks[\"a\"]","value":1.0,"pos":{"line":1,"col":3,"offset":2}},
+            {"pick":"a","value":1.0,"pos":{"line":1,"col":17,"offset":16}}
+        ])
+    );
+}
+
+#[test]
+fn both_lazy_default_results_are_bounded_at_the_call() {
+    let mut scope = Scope::new(0);
+    let mut deep = json!(0);
+    for _ in 0..65 {
+        deep = serde_json::Value::Array(vec![deep]);
+    }
+    scope.set_root("global", json!({"d":deep,"s":"x".repeat(1_048_577)}));
+    for (args, limit) in [
+        ("global.d, random(1)", "depth"),
+        ("null, global.d", "depth"),
+        ("global.s, random(1)", "size"),
+        ("'', global.s", "size"),
+    ] {
+        let p = template(&format!("{{{{len(default({args}))}}}}"));
+        let e = scope.run(&p);
+        assert_eq!(e.limit, Some(limit), "{args}");
+        assert_eq!(e.diagnostics[0].pos.offset, 6);
+        assert_eq!(scope.draws, 0);
+    }
+    let p = template("{{default('ok',global.d)}}");
+    let e = scope.run(&p);
+    assert_eq!(e.output, "ok");
+    assert!(e.reads.is_empty());
+}
+
+#[test]
+fn invalid_policy_write_does_not_hide_an_independent_lint() {
+    let mut scope = Scope::new(0);
+    let check = Check {
+        policy: Some(mors_logic::Policy {
+            write: [(
+                "world".into(),
+                mors_logic::Writable {
+                    types: [("n".into(), "number".into())].into(),
+                    ..Default::default()
+                },
+            )]
+            .into(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let result = scope.evaluate(
+        "",
+        "{{#set missing.x=1}}{{#set world.n.k=2}}",
+        &check,
+        false,
+    );
+    assert_eq!(
+        result
+            .diagnostics
+            .iter()
+            .map(|d| d.code)
+            .collect::<Vec<_>>(),
+        ["logic.parse", "logic.type"]
+    );
+    assert!(result.writes.is_empty());
 }
