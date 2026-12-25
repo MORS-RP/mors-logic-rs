@@ -1,3 +1,4 @@
+#![doc = include_str!("../README.md")]
 //! Parser and deterministic evaluator for MORS Logic 0.1, with the Preset §7 host.
 //! A program can be reused. A scope shares state, draws and budgets across items.
 mod eval;
