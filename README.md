@@ -1,8 +1,8 @@
 # MORS Logic for Rust
 
-Independent implementation of the MORS Logic 0.1 draft, revision 1, with the MORS Preset §7 reference host. The crate parses templates and expressions, checks their context, and evaluates valid items in a deterministic generation scope. It includes a command-line runner for `mors.logic.cases` 0.1.
+Independent implementation of the MORS Logic 0.1 draft, revision 2, with the MORS Preset §7 reference host. The crate parses templates and expressions, checks their context, and evaluates valid items in a deterministic generation scope. It includes a command-line runner for `mors.logic.cases` 0.1.
 
-**721 of 721 rows pass** at MORS revision [f6e1c43](https://github.com/MORS-RP/mors/tree/f6e1c43401cc07295e6310c8712f84d085465817). [NOTES.md](NOTES.md) records the readings needed to get there, the host boundary and limits of the regex translation.
+**775 of 775 rows pass in both Rust and WebAssembly** at MORS revision [e9c533a](https://github.com/MORS-RP/mors/tree/e9c533ae2c34d12c1bcf7dc7119285879693174a). [NOTES.md](NOTES.md) records the readings needed to get there, the host boundary and limits of the regex translation.
 
 ## Reproduce from a clean clone
 
@@ -21,13 +21,13 @@ The first build may fetch crates. The evaluator and runner do no networking. Onc
 Expected summary for the bundled table
 
 ```text
-expr 30/30
+expr 31/31
 rng 6/6
-template 685/685
-total 721/721
+template 738/738
+total 775/775
 ```
 
-The runner compares diagnostics as a multiset and trace records in order. It prints one line per failing row, including the mismatched fields. Malformed cases are reported separately and excluded from both pass and failure totals. Exit status 0 means success, 1 means mismatches and 2 means an invocation, table or case error. The integration test runs the same executable. Additional tests cover host state across items, UTF-16 positions, skipped branches, work accounting, deeply nested data, regex translation and negative checks of the comparator.
+The runner compares diagnostics as a multiset and trace records in order. It prints one line per failing row, including the mismatched fields. Malformed cases are reported separately and excluded from both pass and failure totals. This includes every occurrence of a duplicate id, unknown members and out-of-range input numbers. Exit status 0 means success, 1 means mismatches and 2 means an invocation, table or case error. The integration test runs the same executable. Additional tests cover host state across items, UTF-16 positions, skipped branches, work accounting, deeply nested data, regex translation and negative checks of the comparator.
 
 ## Use the library
 
@@ -60,13 +60,13 @@ assert!(generation.run(&expr).value.unwrap().truthy());
 - `Scope::lints` checks nested targets against declarations without evaluating the program. `Scope::run` includes those warnings and returns output or a raw expression value, reads, ordered writes, draws, new picks, diagnostics and the limit name, if any. Updated stores are on the scope. The caller decides when to persist staged chat state.
 - `Value::output()` renders Logic text, `Value::equals()` applies Logic equality and `Value::json()` converts to ordinary JSON. Supply finite numbers. `parse_seed` accepts decimal and hexadecimal seed strings. `splitmix64` returns the raw word and uniform draw for an arbitrary index.
 
-The native runtime dependencies are `serde_json` with round-trip float parsing, `regex` and its parser `regex-syntax`. Large patterns that exceed the byte automaton's compilation threshold use a scalar Thompson machine sharing Unicode classes. Both matchers avoid backtracking. The library implements the Logic interpreter and the host interface exercised by the table. Full preset loading, assembly, transform substitution, persistence and host data preparation belong to the embedding application.
+The native code uses `serde` and `serde_json` for JSON, including round-trip float parsing, plus `regex` and its parser `regex-syntax`. Large patterns that exceed the byte automaton's compilation threshold use a scalar Thompson machine sharing Unicode classes. Both matchers avoid backtracking. The library implements the Logic interpreter and the host interface exercised by the table. Full preset loading, assembly, transform substitution, persistence and host data preparation belong to the embedding application.
 
 ## Data-driven hosts and WebAssembly
 
 For a custom host, set `Check.policy = Some(Policy { read, write, random })` per source kind before compiling. This replaces the Preset root and randomness grants. Readable roots and writable roots are independent. Each writable root has `Writable { staged, strict, types }`. With `strict` enabled, the top-level name must occur in `types`. Set `staged` to mark persistent writes in the result. A policy is frozen into the compiled program. Populate the granted values with `Scope::set_root`, provide choice metadata in `Scope.choices`, and pass a fresh scope per generation. For S0, set `ignore_chat = true` and `picks = None`.
 
-A limit rolls back the item's writes and new picks. Consumed draws, iterations and work still count. `Evaluation.read_positions` aligns with the raw reads. `Evaluation::read_records()` groups by position, evaluated path or held pick, and value for Trace 0.3. The native table runner retains its fixture projection. The WASM interface ships in [@mors-rp/logic](logic/README.md) and the [TypeScript engine](https://github.com/MORS-RP/mors-js) consumes that same interpreter. Building the native crate needs neither Node nor a WASM toolchain.
+A limit rolls back the item's writes and new picks. Consumed draws, iterations and work still count. `Evaluation.read_positions` aligns with the raw reads, and `Evaluation.read_picks` identifies held keys by read index. The native runner and WASM binding both use `Evaluation::read_records()` (Logic §4). It groups reads by source position, evaluated path or held pick key, and JSON value. Records follow first completion order and omit `count` for a single occurrence. The WASM interface ships in [@mors-rp/logic](logic/README.md) and the [TypeScript engine](https://github.com/MORS-RP/mors-js) consumes that same interpreter. Building the native crate needs neither Node nor a WASM toolchain.
 
 ## Verify the npm bindings
 
@@ -81,8 +81,8 @@ cd logic
 npm pack
 ```
 
-The resulting tarball can be consumed by [MORS-RP/mors-js](https://github.com/MORS-RP/mors-js) without registry publication. CI also runs a generation-scope smoke test in Bun and Deno. See [the JS API](logic/README.md) for initialization and examples.
+The Node test prints the same three totals by kind and ends the table run with `Logic WASM 775/775`. The resulting tarball can be consumed by [MORS-RP/mors-js](https://github.com/MORS-RP/mors-js) without registry publication. CI also runs a generation-scope smoke test in Bun and Deno. See [the JS API](logic/README.md) for initialization and examples.
 
 ## License and fixture
 
-Code is licensed under [Apache-2.0](LICENSE). [The bundled fixture](tests/logic-cases.json) is a byte-for-byte copy of `tests/logic/logic-cases.json` at the revision above. Its own description dedicates the test data to CC0. Its SHA-256 is `d9d0d777acdbbf8701ebb126e973c7503dd9a74bf4023f2c211ef4b28be566c1`.
+Code is licensed under [Apache-2.0](LICENSE). [The bundled fixture](tests/logic-cases.json) is a byte-for-byte copy of `tests/logic/logic-cases.json` at the revision above. Its own description dedicates the test data to CC0. Its SHA-256 is `5b566884365389ce66e5c72a1fbbdd67c6ab930fd78823a8ad700b947d2dc95e`.
