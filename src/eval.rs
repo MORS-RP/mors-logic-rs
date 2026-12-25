@@ -31,13 +31,45 @@ struct Loop {
 }
 
 impl Scope {
+    /// Preset §7.1 warns about key segments on scalar declarations even in
+    /// untaken branches. This pass needs only declaration metadata.
+    pub fn lints(&self, program: &Program) -> Vec<Diagnostic> {
+        let mut diagnostics = Vec::new();
+        for instruction in &program.instructions {
+            let (Tag::Assign(target, _) | Tag::End(target)) = &instruction.op else {
+                continue;
+            };
+            let mut keys = target.split('.');
+            let types = if keys.next() == Some("chat") {
+                &self.chat_types
+            } else {
+                &self.turn_types
+            };
+            let ty = types.get(keys.next().unwrap());
+            if keys.next().is_some() && ty.is_some_and(|t| !matches!(t.as_str(), "map" | "any")) {
+                diagnostics.push(Diagnostic {
+                    code: "logic.type",
+                    pos: program.source.position(instruction.at),
+                    item: program.item.clone(),
+                    limit: None,
+                });
+            }
+        }
+        diagnostics.sort_by_key(|d| d.pos.offset);
+        diagnostics
+    }
+
     /// Evaluate one item. On a limit, restore the staged state only. The trace
     /// keeps reads, warnings and consumed draws. Scope counters never roll back.
     pub fn run(&mut self, program: &Program) -> Evaluation {
         let saved = (self.roots.clone(), self.picks.clone());
+        let diagnostics = self.lints(program);
         let mut engine = Engine {
             scope: self,
-            trace: Evaluation::default(),
+            trace: Evaluation {
+                diagnostics,
+                ..Evaluation::default()
+            },
             locals: vec![],
             program,
             at: 0,
@@ -396,21 +428,19 @@ impl Engine<'_> {
         } else {
             &self.scope.turn_types
         };
-        if let Some(ty) = ty.get(var) {
-            let fits = if parts.clone().next().is_some() {
-                matches!(ty.as_str(), "map" | "any")
-            } else {
-                matches!(
-                    (ty.as_str(), &value),
-                    ("any", _)
-                        | (_, Null)
-                        | ("text" | "string", Str(_))
-                        | ("number", Num(_))
-                        | ("boolean" | "bool", Bool(_))
-                        | ("list", List(_))
-                        | ("map", Map(_))
-                )
-            };
+        if let Some(ty) = ty.get(var)
+            && parts.clone().next().is_none()
+        {
+            let fits = matches!(
+                (ty.as_str(), &value),
+                ("any", _)
+                    | (_, Null)
+                    | ("text" | "string", Str(_))
+                    | ("number", Num(_))
+                    | ("boolean" | "bool", Bool(_))
+                    | ("list", List(_))
+                    | ("map", Map(_))
+            );
             if !fits {
                 self.warn()
             }
@@ -485,9 +515,9 @@ impl Engine<'_> {
                 }
                 Tag::Jump(to) => pc = *to,
                 Tag::Each(name, id, to) => {
-                    let items = match self.eval(*id)? {
-                        List(v) => v,
-                        Map(m) => Arc::new(keys(&m).into_iter().map(|k| m[k].clone()).collect()),
+                    let items = match &self.eval(*id)? {
+                        List(v) => v.clone(),
+                        Map(m) => Arc::new(keys(m).into_iter().map(|k| m[k].clone()).collect()),
                         _ => {
                             self.at = inst.at;
                             self.warn();

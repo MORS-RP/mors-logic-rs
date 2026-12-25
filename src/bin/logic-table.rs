@@ -77,7 +77,7 @@ fn scope(seed: u64, defaults: &Json, inputs: &Json) -> Result<Scope> {
             match k.as_str() {
                 "choices" => scope.choices = v,
                 "picks" => match Value::from(v) {
-                    Value::Map(m) => scope.picks = Some((*m).clone()),
+                    Value::Map(ref m) => scope.picks = Some((**m).clone()),
                     _ => return Err("invalid picks".into()),
                 },
                 "chatTypes" => {
@@ -293,5 +293,30 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_wrong_results_and_unexpected_warnings() {
+        let defaults = json!({"seed":"0","roots":{}});
+        for row in [
+            json!({"template":"{{null}}","expect":{"output":"null"}}),
+            json!({"template":"{{1/0}}","expect":{"output":""}}),
+            json!({"template":"{{1/0}}","expect":{"diagnostics":[{"code":"logic.type","pos":{"col":3}}]}}),
+            json!({"template":"{{#set chat.m.a=1}}","expect":{"chat_after":{"m":{}}}}),
+            json!({"template":"{{random(1)}}","expect":{"draws":[{"result":"1"}]}}),
+            json!({"template":"{{random(1)}}","inputs":{"draws_before":10000},"expect":{"diagnostics":[{"code":"logic.limit","data":{"limit":"loops"}}]}}),
+        ] {
+            assert!(check(&row, &defaults, "template").is_err(), "{row}")
+        }
+    }
+    #[test]
+    fn compares_only_normative_diagnostic_data() {
+        let defaults = json!({"seed":"0","roots":{}});
+        let row = json!({"template":"{{foo}}","expect":{"diagnostics":[{"code":"logic.parse","pos":{"col":3},"data":{"check":"unused"}}]}});
+        check(&row, &defaults, "template").unwrap();
     }
 }

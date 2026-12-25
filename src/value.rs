@@ -85,77 +85,172 @@ impl Value {
         }
     }
     pub fn equals(&self, other: &Value) -> bool {
-        match (self, other) {
-            (List(a), List(b)) => {
-                a.len() == b.len() && a.iter().zip(b.iter()).all(|(a, b)| a.equals(b))
+        let mut pending = vec![(self, other)];
+        while let Some((a, b)) = pending.pop() {
+            match (a, b) {
+                (List(l), List(r)) => {
+                    if l.len() != r.len() {
+                        return false;
+                    }
+                    if !Arc::ptr_eq(l, r) {
+                        pending.extend(l.iter().zip(r.iter()))
+                    }
+                }
+                (Map(l), Map(r)) => {
+                    if l.len() != r.len() {
+                        return false;
+                    }
+                    if Arc::ptr_eq(l, r) {
+                        continue;
+                    }
+                    for (k, v) in l.iter() {
+                        let Some(w) = r.get(k) else { return false };
+                        pending.push((v, w));
+                    }
+                }
+                _ => match (a.number(), b.number()) {
+                    (Some(x), Some(y)) if x != y => return false,
+                    (Some(_), Some(_)) => {}
+                    _ if a != b => return false,
+                    _ => {}
+                },
             }
-            (Map(a), Map(b)) => {
-                a.len() == b.len() && a.iter().all(|(k, v)| b.get(k).is_some_and(|t| v.equals(t)))
-            }
-            _ => match (self.number(), other.number()) {
-                (Some(a), Some(b)) => a == b,
-                _ => self == other,
-            },
         }
+        true
     }
     pub(crate) fn work(&self) -> usize {
-        match self {
-            List(a) => a.iter().map(Value::work).sum(),
-            Map(m) => m
-                .iter()
-                .map(|(k, v)| k.encode_utf16().count() + v.work())
-                .sum(),
-            Str(s) => s.encode_utf16().count(),
-            _ => 1,
+        let mut todo = vec![self];
+        let mut total = 0;
+        while let Some(v) = todo.pop() {
+            match v {
+                List(l) => todo.extend(l.iter()),
+                Map(m) => {
+                    for (k, v) in m.iter() {
+                        total += k.encode_utf16().count();
+                        todo.push(v)
+                    }
+                }
+                Str(s) => total += s.encode_utf16().count(),
+                _ => total += 1,
+            }
         }
+        total
     }
+
     pub fn output(&self) -> String {
         let mut out = String::new();
         self.render(&mut out, false, usize::MAX).unwrap();
         out
     }
-    // Bound the buffer while traversing shared trees, before allocating their full text.
+
+    // The limit on syntax nesting doesn't bound values built across iterations.
+    // Keep an explicit traversal stack and stop as soon as the buffer is full.
     pub(crate) fn render(&self, out: &mut String, canonical: bool, max: usize) -> Result<(), ()> {
-        fn append(out: &mut String, s: &str, max: usize) -> Result<(), ()> {
+        enum Piece<'a> {
+            Item(&'a Value, bool),
+            Items(&'a [Value], bool),
+            Fields(&'a Store, std::vec::IntoIter<&'a String>),
+        }
+        use Piece::*;
+        let mut append = |s: &str| {
             if s.len() > max.saturating_sub(out.len()) {
                 return Err(());
             }
             out.push_str(s);
             Ok(())
+        };
+        let mut stack = vec![Item(self, canonical)];
+        while let Some(piece) = stack.pop() {
+            match piece {
+                Item(mut value, canonical) => {
+                    // A singleton list adds no punctuation in text mode.
+                    if !canonical {
+                        while let List(l) = value {
+                            if l.len() != 1 {
+                                break;
+                            }
+                            value = &l[0];
+                        }
+                    }
+                    match value {
+                        Null => {
+                            if canonical {
+                                append("null")?
+                            }
+                        }
+                        Bool(b) => append(if *b { "true" } else { "false" })?,
+                        Num(n) => append(&decimal(*n))?,
+                        Str(s) if canonical => append(&serde_json::to_string(&**s).unwrap())?,
+                        Str(s) => append(s)?,
+                        List(l) => {
+                            if canonical {
+                                append("[")?
+                            }
+                            if let Some((head, tail)) = l.split_first() {
+                                stack.push(Items(tail, canonical));
+                                stack.push(Item(head, canonical));
+                            } else if canonical {
+                                append("]")?
+                            }
+                        }
+                        Map(m) => {
+                            append("{")?;
+                            stack.push(Fields(m, keys(m).into_iter()));
+                        }
+                    }
+                }
+                Items(rest, canonical) => {
+                    if let Some((head, tail)) = rest.split_first() {
+                        append(if canonical { "," } else { ", " })?;
+                        stack.push(Items(tail, canonical));
+                        stack.push(Item(head, canonical));
+                    } else if canonical {
+                        append("]")?
+                    }
+                }
+                Fields(map, mut fields) => {
+                    let first = fields.len() == map.len();
+                    if let Some(k) = fields.next() {
+                        if !first {
+                            append(",")?
+                        }
+                        append(&serde_json::to_string(k).unwrap())?;
+                        append(":")?;
+                        stack.push(Fields(map, fields));
+                        stack.push(Item(&map[k], true));
+                    } else {
+                        append("}")?
+                    }
+                }
+            }
         }
-        match self {
-            Null => append(out, if canonical { "null" } else { "" }, max),
-            Bool(b) => append(out, if *b { "true" } else { "false" }, max),
-            Num(n) => append(out, &decimal(*n), max),
-            Str(s) if canonical => append(out, &serde_json::to_string(&**s).unwrap(), max),
-            Str(s) => append(out, s, max),
-            List(a) => {
-                if canonical {
-                    append(out, "[", max)?
-                }
-                for (i, v) in a.iter().enumerate() {
-                    if i > 0 {
-                        append(out, if canonical { "," } else { ", " }, max)?
+        Ok(())
+    }
+}
+
+// Release only uniquely owned subtrees. Empty the container first so the
+// automatic drop of each popped value never recurses through its children.
+impl Drop for Value {
+    fn drop(&mut self) {
+        fn detach(v: &mut Value, pending: &mut Vec<Value>) {
+            match v {
+                List(l) => {
+                    if let Some(items) = Arc::get_mut(l) {
+                        pending.append(items);
                     }
-                    v.render(out, canonical, max)?;
                 }
-                if canonical {
-                    append(out, "]", max)?
-                }
-                Ok(())
-            }
-            Map(m) => {
-                append(out, "{", max)?;
-                for (i, k) in keys(m).into_iter().enumerate() {
-                    if i > 0 {
-                        append(out, ",", max)?
+                Map(m) => {
+                    if let Some(fields) = Arc::get_mut(m) {
+                        pending.extend(std::mem::take(fields).into_values());
                     }
-                    append(out, &serde_json::to_string(k).unwrap(), max)?;
-                    append(out, ":", max)?;
-                    m[k].render(out, true, max)?;
                 }
-                append(out, "}", max)
+                _ => {}
             }
+        }
+        let mut pending = Vec::new();
+        detach(self, &mut pending);
+        while let Some(mut item) = pending.pop() {
+            detach(&mut item, &mut pending);
         }
     }
 }
@@ -164,6 +259,9 @@ impl Value {
 fn decimal(n: f64) -> String {
     if n == 0. {
         return "0".into();
+    }
+    if n.fract() == 0. && n.abs() < 9007199254740992. {
+        return (n as i64).to_string();
     }
     let raw = serde_json::to_string(&n.abs()).unwrap();
     let (mantissa, exp) = raw

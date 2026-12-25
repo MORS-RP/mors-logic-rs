@@ -10,6 +10,81 @@ static IDENTIFIER: LazyLock<Regex> =
 const SPACE: &str =
     r"\x09-\x0d\x20\xa0\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}";
 
+// ECMAScript permits general categories and binary properties as lone names.
+// Rust also accepts lone script names and normalizes spelling more loosely.
+const CATEGORIES: &str = "
+    C Other Cc Control cntrl Cf Format Cn Unassigned Co Private_Use Cs Surrogate
+    L Letter LC Cased_Letter Ll Lowercase_Letter Lm Modifier_Letter Lo Other_Letter
+    Lt Titlecase_Letter Lu Uppercase_Letter M Mark Combining_Mark Mc Spacing_Mark
+    Me Enclosing_Mark Mn Nonspacing_Mark N Number Nd Decimal_Number digit
+    Nl Letter_Number No Other_Number P Punctuation punct Pc Connector_Punctuation
+    Pd Dash_Punctuation Pe Close_Punctuation Pf Final_Punctuation Pi Initial_Punctuation
+    Po Other_Punctuation Ps Open_Punctuation S Symbol Sc Currency_Symbol Sk Modifier_Symbol
+    Sm Math_Symbol So Other_Symbol Z Separator Zl Line_Separator Zp Paragraph_Separator
+    Zs Space_Separator";
+const BINARY: &str = "
+    ASCII ASCII_Hex_Digit AHex Alphabetic Alpha Any Assigned Bidi_Control Bidi_C
+    Bidi_Mirrored Bidi_M Case_Ignorable CI Cased Changes_When_Casefolded CWCF
+    Changes_When_Casemapped CWCM Changes_When_Lowercased CWL Changes_When_NFKC_Casefolded
+    CWKCF Changes_When_Titlecased CWT Changes_When_Uppercased CWU Dash
+    Default_Ignorable_Code_Point DI Deprecated Dep Diacritic Dia Emoji Emoji_Component EComp
+    Emoji_Modifier EMod Emoji_Modifier_Base EBase Emoji_Presentation EPres Extended_Pictographic
+    ExtPict Extender Ext Grapheme_Base Gr_Base Grapheme_Extend Gr_Ext Hex_Digit Hex
+    IDS_Binary_Operator IDSB IDS_Trinary_Operator IDST ID_Continue IDC ID_Start IDS Ideographic
+    Ideo Join_Control Join_C Logical_Order_Exception LOE Lowercase Lower Math Noncharacter_Code_Point
+    NChar Pattern_Syntax Pat_Syn Pattern_White_Space Pat_WS Quotation_Mark QMark Radical
+    Regional_Indicator RI Sentence_Terminal STerm Soft_Dotted SD Terminal_Punctuation Term
+    Unified_Ideograph UIdeo Uppercase Upper Variation_Selector VS White_Space WSpace space
+    XID_Continue XIDC XID_Start XIDS";
+
+fn property_escape(kind: char, property: &str) -> Option<String> {
+    let category = |v: &str| CATEGORIES.split_ascii_whitespace().any(|name| name == v);
+    let known = match property.split_once('=') {
+        Some(("General_Category" | "gc", v)) if category(v) => v,
+        Some(("Script" | "Script_Extensions" | "sc" | "scx", v))
+            if v.starts_with(|c: char| c.is_ascii_uppercase())
+                && v.chars().all(|c| c.is_ascii_alphabetic() || c == '_') =>
+        {
+            property
+        }
+        None if category(property)
+            || BINARY.split_ascii_whitespace().any(|name| name == property) =>
+        {
+            property
+        }
+        _ => return None,
+    };
+    if matches!(known, "Cs" | "Surrogate") {
+        return Some(if kind == 'p' { r"[^\s\S]" } else { r"[\s\S]" }.into());
+    }
+    Some(format!(r"\{kind}{{{known}}}"))
+}
+
+// Surrogate code points never appear in scalar input. For ranges, remove
+// unreachable endpoints but keep any scalar part on either side of the gap.
+fn class_range(start: u32, end: u32) -> Option<String> {
+    if start > end {
+        return None;
+    }
+    let first = if (0xd800..=0xdfff).contains(&start) {
+        0xe000
+    } else {
+        start
+    };
+    let last = if (0xd800..=0xdfff).contains(&end) {
+        0xd7ff
+    } else {
+        end
+    };
+    Some(if first > last {
+        r"[^\s\S]".into()
+    } else if first == last {
+        format!(r"\x{{{first:x}}}")
+    } else {
+        format!(r"\x{{{first:x}}}-\x{{{last:x}}}")
+    })
+}
+
 #[derive(Default)]
 struct Group {
     atoms: usize,
@@ -256,23 +331,7 @@ impl Parser {
             }
             'p' | 'P' if self.take('{') => {
                 let property = self.until('}')?;
-                if !property
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '='))
-                {
-                    return None;
-                }
-                if let Some((key, _)) = property.split_once('=') {
-                    if !matches!(
-                        key,
-                        "Script" | "Script_Extensions" | "General_Category" | "sc" | "scx" | "gc"
-                    ) {
-                        return None;
-                    }
-                } else if !property.starts_with(|c: char| c.is_ascii_uppercase()) {
-                    return None;
-                }
-                return Some(format!(r"\{e}{{{property}}}"));
+                return property_escape(e, &property);
             }
             'u' => self.unicode()?,
             'x' => self.hex(2)?,
@@ -295,7 +354,7 @@ impl Parser {
             _ => return None,
         };
         // Isolated UTF-16 surrogates cannot occur in a Rust string.
-        if (0xd800..=0xdfff).contains(&n) {
+        if !class && (0xd800..=0xdfff).contains(&n) {
             return Some(r"[^\s\S]".into());
         }
         Some(format!(r"\x{{{n:x}}}"))
@@ -328,21 +387,26 @@ impl Parser {
             false
         };
         self.out.push_str(if inv { "[^" } else { "[" });
+        let scalar = |s: &str| {
+            if s == "-" {
+                Some(45)
+            } else {
+                u32::from_str_radix(s.strip_prefix(r"\x{")?.strip_suffix('}')?, 16).ok()
+            }
+        };
         let mut i = 0;
         while i < elements.len() {
-            let (part, _) = &elements[i];
+            let part = &elements[i].0;
             if i + 2 < elements.len() && elements[i + 1].0 == "-" {
-                let end = &elements[i + 2].0;
-                let scalar = |s: &str| s == "-" || s.starts_with(r"\x");
-                if !scalar(part) || !scalar(end) {
-                    return None;
-                }
-                self.out.push_str(part);
-                self.out.push('-');
-                self.out.push_str(end);
+                self.out
+                    .push_str(&class_range(scalar(part)?, scalar(&elements[i + 2].0)?)?);
                 i += 3;
             } else {
-                self.out.push_str(if part == "-" { r"\x2d" } else { part });
+                if let Some(n) = scalar(part) {
+                    self.out.push_str(&class_range(n, n)?)
+                } else {
+                    self.out.push_str(part)
+                }
                 i += 1;
             }
         }
