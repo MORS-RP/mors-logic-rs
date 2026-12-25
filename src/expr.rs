@@ -70,19 +70,19 @@ impl Op {
     }
 }
 
-fn arity(s: &str, n: usize) -> bool {
-    match s {
+fn arity(s: &str) -> Option<std::ops::RangeInclusive<usize>> {
+    Some(match s {
         "len" | "has" | "lower" | "upper" | "trim" | "number" | "text" | "abs" | "keys"
-        | "roll" | "choice_text" => n == 1,
+        | "roll" | "choice_text" => 1..=1,
         "default" | "contains" | "starts_with" | "ends_with" | "matches" | "split" | "join"
-        | "push" | "remove" | "weighted" | "randint" | "pick" | "choice_label" => n == 2,
-        "replace" => n == 3,
-        "round" => (1..=2).contains(&n),
-        "get" | "slice" => (2..=3).contains(&n),
-        "min" | "max" => n >= 1,
-        "random" => true,
-        _ => false,
-    }
+        | "push" | "remove" | "weighted" | "randint" | "pick" | "choice_label" => 2..=2,
+        "replace" => 3..=3,
+        "round" => 1..=2,
+        "get" | "slice" => 2..=3,
+        "min" | "max" => 1..=usize::MAX,
+        "random" => 0..=usize::MAX,
+        _ => return None,
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -273,10 +273,7 @@ impl Compiler {
         starts: &[usize],
     ) -> Id {
         let mut regex = None;
-        if !arity(func, args.len())
-            || (check.kind != Kind::Template
-                && matches!(func, "roll" | "random" | "pick" | "randint" | "weighted"))
-        {
+        if arity(func).is_some_and(|range| !range.contains(&args.len())) {
             self.errors.push(at);
         } else if matches!(func, "choice_label" | "choice_text") {
             match &self.nodes[args[0]].form {
@@ -355,6 +352,17 @@ impl Compiler {
                     }
                     _ if name(s) && !RESERVED.contains(&s) => {
                         if ts[i].s == "(" {
+                            // The callee precedes argument syntax errors. Diagnose it
+                            // now, even when recovery never reaches a closing paren.
+                            if arity(s).is_none()
+                                || (check.kind != Kind::Template
+                                    && matches!(
+                                        s,
+                                        "roll" | "random" | "pick" | "randint" | "weighted"
+                                    ))
+                            {
+                                self.errors.push(at);
+                            }
                             i += 1;
                             stack.push(f);
                             f = Frame::new(at, Delimiter::Call(s));

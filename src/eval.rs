@@ -45,7 +45,8 @@ impl Scope {
             } else {
                 &self.turn_types
             };
-            let ty = types.get(keys.next().unwrap());
+            let Some(name) = keys.next() else { continue };
+            let ty = types.get(name);
             if keys.next().is_some() && ty.is_some_and(|t| !matches!(t.as_str(), "map" | "any")) {
                 diagnostics.push(Diagnostic {
                     code: "logic.type",
@@ -57,6 +58,27 @@ impl Scope {
         }
         diagnostics.sort_by_key(|d| d.pos.offset);
         diagnostics
+    }
+
+    /// Check and evaluate an item with host declarations. An invalid item
+    /// reports independent load-time lints and never executes.
+    pub fn evaluate(
+        &mut self,
+        item: &str,
+        text: &str,
+        check: &Check,
+        expression: bool,
+    ) -> Evaluation {
+        let (program, mut diagnostics) = Program::compile(item, text, check, expression);
+        if diagnostics.is_empty() {
+            return self.run(&program);
+        }
+        diagnostics.extend(self.lints(&program));
+        diagnostics.sort_by_key(|d| d.pos.offset);
+        Evaluation {
+            diagnostics,
+            ..Evaluation::default()
+        }
     }
 
     /// Evaluate one item. On a limit, restore the staged state only. The trace

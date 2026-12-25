@@ -135,6 +135,17 @@ impl Program {
         check: &Check,
         expression: bool,
     ) -> Result<Self, Vec<Diagnostic>> {
+        let (program, errors) = Self::compile(item, text, check, expression);
+        if errors.is_empty() {
+            Ok(program)
+        } else {
+            Err(errors)
+        }
+    }
+
+    // Keep an invalid item private. A host with declarations may still run
+    // the static type pass on the recovered instructions.
+    fn compile(item: &str, text: &str, check: &Check, expression: bool) -> (Self, Vec<Diagnostic>) {
         let source = Source::new(text);
         let mut compiler = Compiler::default();
         let expr = if expression {
@@ -143,27 +154,28 @@ impl Program {
             compiler.template(text, check);
             None
         };
-        if !compiler.errors.is_empty() {
-            compiler.errors.sort_unstable();
-            return Err(compiler
-                .errors
-                .into_iter()
-                .map(|at| Diagnostic {
-                    code: "logic.parse",
-                    pos: source.position(at),
-                    item: item.into(),
-                    limit: None,
-                })
-                .collect());
-        }
-        Ok(Self {
-            source,
-            nodes: compiler.nodes,
-            instructions: compiler.instructions,
-            kind: check.kind,
-            expr,
-            item: item.into(),
-        })
+        compiler.errors.sort_unstable();
+        let errors = compiler
+            .errors
+            .into_iter()
+            .map(|at| Diagnostic {
+                code: "logic.parse",
+                pos: source.position(at),
+                item: item.into(),
+                limit: None,
+            })
+            .collect();
+        (
+            Self {
+                source,
+                nodes: compiler.nodes,
+                instructions: compiler.instructions,
+                kind: check.kind,
+                expr,
+                item: item.into(),
+            },
+            errors,
+        )
     }
 }
 

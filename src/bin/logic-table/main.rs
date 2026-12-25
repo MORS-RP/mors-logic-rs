@@ -1,7 +1,5 @@
 //! Runner for mors.logic.cases 0.1. Row ids are only labels for failures.
-use mors_logic::{
-    Check, Diagnostic, Evaluation, Kind, Program, Scope, Value, parse_seed, splitmix64,
-};
+use mors_logic::{Check, Diagnostic, Evaluation, Kind, Scope, Value, parse_seed, splitmix64};
 use serde_json::{Value as Json, json};
 use std::{collections::BTreeMap, env, fs, process::ExitCode};
 
@@ -136,13 +134,7 @@ fn check(row: &Json, defaults: &Json, kind: &str) -> Result<Outcome> {
         let mut s = scope(seed, defaults, &row["inputs"])?;
         let c = context(&row["check"], kind == "expr")?;
         let source = row["template"].as_str().ok_or("missing template")?;
-        let result = match Program::parse("", source, &c, kind == "expr") {
-            Ok(p) => s.run(&p),
-            Err(diagnostics) => Evaluation {
-                diagnostics,
-                ..Evaluation::default()
-            },
-        };
+        let result = s.evaluate("", source, &c, kind == "expr");
         if let Some(id) = result.missing_choices.first() {
             return Err(format!(
                 "missing inputs.choices for evaluated option {id:?}"

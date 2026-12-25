@@ -335,3 +335,35 @@ fn header_recovery_and_target_boundaries() {
     assert_eq!(errors[0].pos.col, 8);
     assert_eq!(errors[1].pos.offset, s.rfind("#each").unwrap() + 5);
 }
+
+#[test]
+fn function_names_are_checked_before_broken_arguments() {
+    let c = Check {
+        kind: Kind::Condition,
+        ..Default::default()
+    };
+    for source in ["unknown(1 = later)", "random(1 = later)"] {
+        let errors = Program::expression(source, &c).err().unwrap();
+        assert_eq!(errors.len(), 2);
+        assert_eq!(errors[0].pos.offset, 0);
+        assert_eq!(errors[1].pos.offset, source.find('=').unwrap());
+    }
+}
+
+#[test]
+fn invalid_items_preserve_independent_lints_without_running() {
+    let mut scope = Scope::new(0);
+    scope.chat_types.insert("counter".into(), "number".into());
+    let e = scope.evaluate(
+        "item",
+        "{{#set chat.counter.x = random(1)}}{{unknown}}",
+        &Check::default(),
+        false,
+    );
+    assert_eq!(
+        e.diagnostics.iter().map(|d| d.code).collect::<Vec<_>>(),
+        ["logic.type", "logic.parse"]
+    );
+    assert_eq!(scope.draws, 0);
+    assert!(e.writes.is_empty());
+}
