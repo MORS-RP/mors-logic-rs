@@ -8,6 +8,8 @@ mod pattern;
 mod random;
 mod template;
 mod value;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
@@ -33,10 +35,30 @@ pub enum Kind {
     Transform,
 }
 
+/// Capability data for one source context. An empty set grants no access.
+/// The map keys are writable roots, independent of read access.
+#[derive(Clone, Debug, Default)]
+pub struct Policy {
+    pub read: Vec<String>,
+    pub write: BTreeMap<String, Writable>,
+    pub random: bool,
+}
+
+/// A staged root produces persistent writes. A local root lasts one scope.
+/// With strict declarations, writes may target only listed variable names.
+#[derive(Clone, Debug, Default)]
+pub struct Writable {
+    pub staged: bool,
+    pub strict: bool,
+    pub types: BTreeMap<String, String>,
+}
+
 /// Optional declaration lists distinguish absent metadata from an empty whitelist.
 #[derive(Default, Debug)]
 pub struct Check {
     pub kind: Kind,
+    /// Replaces the built-in Preset read, write and randomness permissions.
+    pub policy: Option<Policy>,
     pub wrapper: bool,
     pub chat_vars: Option<Vec<String>>,
     pub choice_options: Option<Vec<String>>,
@@ -44,6 +66,12 @@ pub struct Check {
 
 impl Check {
     fn allows(&self, root: &str) -> bool {
+        if let Some(policy) = &self.policy {
+            return policy.read.iter().any(|r| r == root);
+        }
+        if !expr::ROOTS.contains(&root) {
+            return false;
+        }
         match self.kind {
             Kind::Template => root != "source" || self.wrapper,
             Kind::Condition => !matches!(root, "turn" | "source"),
@@ -118,6 +146,7 @@ pub struct Program {
     instructions: Vec<Instruction>,
     expr: Option<usize>,
     kind: Kind,
+    policy: Option<Policy>,
     item: String,
 }
 
@@ -171,6 +200,7 @@ impl Program {
                 nodes: compiler.nodes,
                 instructions: compiler.instructions,
                 kind: check.kind,
+                policy: check.policy.clone(),
                 expr,
                 item: item.into(),
             },
@@ -185,6 +215,8 @@ pub type Store = BTreeMap<String, Value>;
 pub struct Scope {
     pub roots: Store,
     pub picks: Option<Store>,
+    /// Ignore chat writes even within the current item (Preset S0).
+    pub ignore_chat: bool,
     pub choices: Json,
     pub chat_types: BTreeMap<String, String>,
     pub turn_types: BTreeMap<String, String>,
@@ -210,6 +242,7 @@ impl Scope {
             loops: 0,
             work: 0,
             picks: Some(Store::new()),
+            ignore_chat: false,
             chat_types: BTreeMap::new(),
             turn_types: BTreeMap::new(),
             choices: Json::Null,
@@ -222,6 +255,7 @@ impl Scope {
 
 #[derive(Debug)]
 pub struct Draw {
+    pub pos: Position,
     pub index: usize,
     pub function: &'static str,
     pub u: f64,
@@ -229,6 +263,7 @@ pub struct Draw {
 }
 #[derive(Debug)]
 pub struct Write {
+    pub pos: Position,
     pub target: String,
     pub staged: bool,
     pub value: Value,
@@ -240,13 +275,69 @@ pub struct Evaluation {
     pub diagnostics: Vec<Diagnostic>,
     pub draws: Vec<Draw>,
     pub reads: Vec<(String, Value)>,
+    /// Source start for each completed access, including held picks.
+    pub read_positions: Vec<Position>,
     /// Evaluated host lookups for which the fixture supplied no metadata.
     pub missing_choices: Vec<String>,
     pub writes: Vec<Write>,
     pub picks: Vec<(String, Value)>,
     pub limit: Option<&'static str>,
+    /// The item attempted a disabled state operation.
+    pub unsupported: bool,
 }
 
 fn whitespace(c: char) -> bool {
     (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
+}
+
+impl Evaluation {
+    /// MORS Trace §2.5 groups identical reads at one source position.
+    /// Preserve the order in which distinct values are first encountered.
+    pub fn read_records(&self) -> Json {
+        use serde_json::json;
+        let mut records: Vec<Json> = vec![];
+        let mut groups = BTreeMap::new();
+        // Loops commonly read the same immutable root thousands of times.
+        // Avoid allocating its JSON tree or serializing it on every iteration.
+        let mut last = BTreeMap::<_, (&Value, usize)>::new();
+        for ((path, v), pos) in self.reads.iter().zip(&self.read_positions) {
+            let site = (pos.offset, path);
+            if let Some(&(prev, i)) = last.get(&site) {
+                use std::sync::Arc;
+                let unchanged = match (prev, v) {
+                    (Value::Str(a), Value::Str(b)) => Arc::ptr_eq(a, b),
+                    (Value::Map(a), Value::Map(b)) => Arc::ptr_eq(a, b),
+                    (Value::List(a), Value::List(b)) => Arc::ptr_eq(a, b),
+                    _ => prev == v,
+                };
+                if unchanged {
+                    let r = &mut records[i];
+                    r["count"] = json!(r["count"].as_u64().unwrap() + 1);
+                    continue;
+                }
+            }
+            let value = v.json();
+            let key = (site, value.to_string());
+            if let Some(&i) = groups.get(&key) {
+                last.insert(site, (v, i));
+                let r: &mut Json = &mut records[i];
+                r["count"] = json!(r["count"].as_u64().unwrap() + 1);
+                continue;
+            }
+            last.insert(site, (v, records.len()));
+            groups.insert(key, records.len());
+            let mut r = json!({"value":value,"count":1,"pos":{"line":pos.line,"col":pos.col,"offset":pos.offset}});
+            if let Some(k) = path
+                .strip_prefix("picks[")
+                .and_then(|k| k.strip_suffix(']'))
+                && let Ok(Json::String(key)) = serde_json::from_str(k)
+            {
+                r["pick"] = json!(key);
+            } else {
+                r["path"] = json!(path)
+            }
+            records.push(r);
+        }
+        Json::Array(records)
+    }
 }

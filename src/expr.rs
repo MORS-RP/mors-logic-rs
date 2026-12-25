@@ -355,7 +355,10 @@ impl Compiler {
                             // The callee precedes argument syntax errors. Diagnose it
                             // now, even when recovery never reaches a closing paren.
                             if arity(s).is_none()
-                                || (check.kind != Kind::Template
+                                || (!check
+                                    .policy
+                                    .as_ref()
+                                    .map_or(check.kind == Kind::Template, |p| p.random)
                                     && matches!(
                                         s,
                                         "roll" | "random" | "pick" | "randint" | "weighted"
@@ -370,7 +373,7 @@ impl Compiler {
                         }
                         let local = (!self.locals.is_empty() && s == "loop")
                             || self.locals.iter().any(|l| l == s);
-                        if !local && (!ROOTS.contains(&s) || !check.allows(s)) {
+                        if !local && !check.allows(s) {
                             self.errors.push(at);
                         } else if check.kind == Kind::OptionWhen && s == "opt" && ts[i].s != "." {
                             self.errors.push(ts[i].at);

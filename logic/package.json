@@ -1,0 +1,25 @@
+{
+  "name": "@mors-rp/logic",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "MORS Logic compiled from Rust to WebAssembly",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./wasm": "./pkg/logic_bg.wasm"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pkg/logic.js",
+    "pkg/logic_bg.wasm",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "cargo build --manifest-path ../Cargo.toml --locked --release --lib --target wasm32-unknown-unknown && wasm-bindgen --target web --out-dir pkg --out-name logic ../target/wasm32-unknown-unknown/release/mors_logic.wasm",
+    "test": "node test/conformance.mjs && node test/runtime.mjs"
+  }
+}

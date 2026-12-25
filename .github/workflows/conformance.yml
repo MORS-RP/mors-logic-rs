@@ -1,0 +1,51 @@
+name: Logic conformance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check formatting and lints
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Test native Logic and reference host
+        run: |
+          cargo test --locked
+          cargo run --locked --bin logic-table -- tests/logic-cases.json
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install WASM target and pinned wasm-bindgen
+        working-directory: ${{ runner.temp }}
+        run: |
+          rustup target add wasm32-unknown-unknown
+          release=wasm-bindgen-0.2.130-x86_64-unknown-linux-musl
+          curl --retry 3 -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/$release.tar.gz" -o bindgen.tar.gz
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  bindgen.tar.gz" | sha256sum --check
+          tar -xzf bindgen.tar.gz "$release/wasm-bindgen"
+          echo "$PWD/$release" >> "$GITHUB_PATH"
+      - name: Build and verify JS bindings
+        run: |
+          cargo clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
+          npm --prefix logic run build
+          npm --prefix logic test
+          cd logic
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - uses: oven-sh/setup-bun@v2
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Exercise custom generation scopes
+        run: |
+          bun logic/test/runtime.mjs
+          deno run --allow-read logic/test/runtime.mjs

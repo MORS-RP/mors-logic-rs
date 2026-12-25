@@ -10,3 +10,15 @@ publish = false
 regex = "1"
 regex-syntax = "0.8"
 serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+serde = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo"

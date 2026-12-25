@@ -74,6 +74,7 @@ pub(super) fn context(c: &Json, expr: bool) -> Result<Check> {
     };
     Ok(Check {
         kind,
+        policy: None,
         wrapper: c["wrapper"].as_bool().unwrap_or(false),
         chat_vars: list("chatVars")?,
         choice_options: list("choiceOptions")?,

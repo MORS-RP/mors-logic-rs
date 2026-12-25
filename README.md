@@ -60,7 +60,28 @@ assert!(generation.run(&expr).value.unwrap().truthy());
 - `Scope::lints` checks nested targets against declarations without evaluating the program. `Scope::run` includes those warnings and returns output or a raw expression value, reads, ordered writes, draws, new picks, diagnostics and the limit name, if any. Updated stores are on the scope. The caller decides when to persist staged chat state.
 - `Value::output()` renders Logic text, `Value::equals()` applies Logic equality and `Value::json()` converts to ordinary JSON. Supply finite numbers. `parse_seed` accepts decimal and hexadecimal seed strings. `splitmix64` returns the raw word and uniform draw for an arbitrary index.
 
-The only direct dependencies are `serde_json` with round-trip float parsing, `regex` and its parser `regex-syntax`. Large patterns that exceed the byte automaton's compilation threshold use a scalar Thompson machine sharing Unicode classes. Both matchers avoid backtracking. The library implements the Logic interpreter and the host interface exercised by the table. Full preset loading, assembly, transform substitution, persistence and host data preparation belong to the embedding application.
+The native runtime dependencies are `serde_json` with round-trip float parsing, `regex` and its parser `regex-syntax`. Large patterns that exceed the byte automaton's compilation threshold use a scalar Thompson machine sharing Unicode classes. Both matchers avoid backtracking. The library implements the Logic interpreter and the host interface exercised by the table. Full preset loading, assembly, transform substitution, persistence and host data preparation belong to the embedding application.
+
+## Data-driven hosts and WebAssembly
+
+For a custom host, set `Check.policy = Some(Policy { read, write, random })` per source kind before compiling. This replaces the Preset root and randomness grants. Readable roots and writable roots are independent. Each writable root has `Writable { staged, strict, types }`. With `strict` enabled, the top-level name must occur in `types`. Set `staged` to mark persistent writes in the result. A policy is frozen into the compiled program. Populate the granted values with `Scope::set_root`, provide choice metadata in `Scope.choices`, and pass a fresh scope per generation. For S0, set `ignore_chat = true` and `picks = None`.
+
+A limit rolls back the item's writes and new picks. Consumed draws, iterations and work still count. `Evaluation.read_positions` aligns with the raw reads. `Evaluation::read_records()` groups by position, evaluated path or held pick, and value for Trace 0.3. The native table runner retains its fixture projection. The WASM interface ships in [@mors-rp/logic](logic/README.md) and the [TypeScript engine](https://github.com/MORS-RP/mors-js) consumes that same interpreter. Building the native crate needs neither Node nor a WASM toolchain.
+
+## Verify the npm bindings
+
+The native and WebAssembly CI jobs both run the same fixture in this repository. For a local build with Node 24, use
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+npm --prefix logic run build
+npm --prefix logic test
+cd logic
+npm pack
+```
+
+The resulting tarball can be consumed by [MORS-RP/mors-js](https://github.com/MORS-RP/mors-js) without registry publication. CI also runs a generation-scope smoke test in Bun and Deno. See [the JS API](logic/README.md) for initialization and examples.
 
 ## License and fixture
 

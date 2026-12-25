@@ -40,7 +40,10 @@ impl Scope {
                 continue;
             };
             let mut keys = target.split('.');
-            let types = if keys.next() == Some("chat") {
+            let root = keys.next().unwrap();
+            let types = if let Some(policy) = &program.policy {
+                &policy.write[root].types
+            } else if root == "chat" {
                 &self.chat_types
             } else {
                 &self.turn_types
@@ -84,8 +87,16 @@ impl Scope {
     /// Evaluate one item. On a limit, restore the staged state only. The trace
     /// keeps reads, warnings and consumed draws. Scope counters never roll back.
     pub fn run(&mut self, program: &Program) -> Evaluation {
+        self.run_item(program, true)
+    }
+    /// Run with static warnings suppressed when the host already reported them at load.
+    pub fn run_item(&mut self, program: &Program, include_lints: bool) -> Evaluation {
         let saved = (self.roots.clone(), self.picks.clone());
-        let diagnostics = self.lints(program);
+        let diagnostics = if include_lints {
+            self.lints(program)
+        } else {
+            vec![]
+        };
         let mut engine = Engine {
             scope: self,
             trace: Evaluation {
@@ -119,6 +130,7 @@ impl Scope {
 struct Slot {
     value: Value,
     path: Option<String>,
+    at: usize,
     failed: bool,
 }
 impl From<Value> for Slot {
@@ -142,6 +154,9 @@ enum Task {
 }
 
 impl Engine<'_> {
+    pub(crate) fn position(&self) -> Position {
+        self.program.source.position(self.at)
+    }
     fn diagnostic(&mut self, code: &'static str, limit: Option<&'static str>) {
         self.trace.diagnostics.push(Diagnostic {
             code,
@@ -185,11 +200,15 @@ impl Engine<'_> {
         Slot {
             value: self.scope.roots.get(name).cloned().unwrap_or_default(),
             path: Some(name.into()),
+            at: self.at,
             failed: false,
         }
     }
     fn consume(&mut self, mut slot: Slot) -> Slot {
         if let Some(path) = slot.path.take() {
+            self.trace
+                .read_positions
+                .push(self.program.source.position(slot.at));
             self.trace.reads.push((path, slot.value.clone()))
         }
         slot
@@ -453,8 +472,15 @@ impl Engine<'_> {
         let mut parts = target.split('.');
         let root = parts.next().unwrap();
         let var = parts.next().unwrap();
-        let staged = root == "chat";
-        let ty = if staged {
+        if root == "chat" && self.scope.ignore_chat {
+            self.trace.unsupported = true;
+            return Ok(());
+        }
+        let custom = self.program.policy.as_ref().map(|p| &p.write[root]);
+        let staged = custom.map_or(root == "chat", |r| r.staged);
+        let ty = if let Some(w) = custom {
+            &w.types
+        } else if staged {
             &self.scope.chat_types
         } else {
             &self.scope.turn_types
@@ -496,6 +522,7 @@ impl Engine<'_> {
             self.built(m[var].clone())?;
         }
         self.trace.writes.push(Write {
+            pos: self.position(),
             target: target.into(),
             value,
             staged,

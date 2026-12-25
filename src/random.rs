@@ -61,6 +61,7 @@ impl Engine<'_> {
         self.scope.draws += 1;
         let result = choose(u);
         self.trace.draws.push(crate::Draw {
+            pos: self.position(),
             index,
             function,
             u,
@@ -70,6 +71,9 @@ impl Engine<'_> {
     }
 
     pub fn random(&mut self, name: &str, a: &[Value]) -> Effect<Value> {
+        if name == "pick" && self.scope.picks.is_none() {
+            self.trace.unsupported = true;
+        }
         match (name, a) {
             ("random", args) => {
                 let options = if let [List(l)] = args {
@@ -128,6 +132,7 @@ impl Engine<'_> {
                 {
                     // Preserve the public path log. "picks" is not a host root,
                     // and a JSON-quoted key is reversible for all Unicode strings.
+                    self.trace.read_positions.push(self.position());
                     let quoted = serde_json::to_string(key.as_ref()).unwrap();
                     self.trace
                         .reads

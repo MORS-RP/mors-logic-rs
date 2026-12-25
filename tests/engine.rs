@@ -367,3 +367,44 @@ fn invalid_items_preserve_independent_lints_without_running() {
     assert_eq!(scope.draws, 0);
     assert!(e.writes.is_empty());
 }
+
+#[test]
+fn capability_policy_and_positioned_reads() {
+    use mors_logic::{Policy, Writable};
+    let policy = Policy {
+        read: vec!["world".into()],
+        write: [(
+            "world".into(),
+            Writable {
+                strict: true,
+                staged: true,
+                types: [("score".into(), "number".into())].into(),
+            },
+        )]
+        .into(),
+        random: false,
+    };
+    let check = Check {
+        policy: Some(policy),
+        ..Default::default()
+    };
+    for source in [
+        "{{user}}",
+        "{{random(1)}}",
+        "{{#set chat.x=1}}",
+        "{{#set world.other=1}}",
+    ] {
+        assert!(Program::template(source, &check).is_err());
+    }
+    let source =
+        "{{#set world.score=2}}{{#each n in [1,2]}}{{world.score}}{{/each}}{{world.score}}";
+    let p = Program::template(source, &check).unwrap();
+    let mut s = Scope::new(0);
+    let result = s.run(&p);
+    assert_eq!(result.output, "222");
+    assert!(result.writes[0].staged);
+    let reads = result.read_records();
+    assert_eq!(reads[0]["count"], 2);
+    assert_eq!(reads[1]["count"], 1);
+    assert_eq!(reads[1]["pos"]["offset"], source.rfind("world").unwrap());
+}

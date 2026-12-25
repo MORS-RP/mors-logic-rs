@@ -143,13 +143,21 @@ enum Block {
 
 fn valid_target(s: &str, check: &Check) -> bool {
     let mut parts = s.split('.');
-    let Some(root @ ("chat" | "turn")) = parts.next() else {
+    let Some(root) = parts.next() else {
         return false;
     };
     let Some(var) = parts.next() else {
         return false;
     };
-    name(var)
+    let allowed = match &check.policy {
+        Some(p) => p
+            .write
+            .get(root)
+            .is_some_and(|w| !w.strict || w.types.contains_key(var)),
+        None => matches!(root, "chat" | "turn"),
+    };
+    allowed
+        && name(var)
         && var.len() <= 64
         && !(root == "chat"
             && check
@@ -269,8 +277,13 @@ impl Compiler {
                 let (var, tail) = args.split_at(end);
                 let list =
                     head_rest(tail.trim_start_matches(whitespace), "in").filter(|_| name(var));
-                let bind =
-                    name(var) && var != "loop" && !ROOTS.contains(&var) && !RESERVED.contains(&var);
+                let bind = name(var)
+                    && var != "loop"
+                    && !check.policy.as_ref().map_or_else(
+                        || ROOTS.contains(&var),
+                        |p| p.read.iter().any(|r| r == var) || p.write.contains_key(var),
+                    )
+                    && !RESERVED.contains(&var);
                 let id = if let Some(list) = list {
                     if !bind {
                         self.errors.push(base + head.len() - args.len());
@@ -327,4 +340,9 @@ impl Compiler {
         }
         self.errors.extend(stack.into_iter().map(|(at, _)| at));
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn tag_end(text: &str) -> Option<usize> {
+    tag(text, 0).map(|t| text[..t.end].encode_utf16().count())
 }
