@@ -52,6 +52,7 @@ impl Compiled {
         };
         let mut check = Check {
             kind,
+            functions: decode::<Option<_>>(&c["functions"])?.unwrap_or_default(),
             wrapper: c["wrapper"] == true,
             chat_vars: decode(&c["chatVars"])?,
             choice_options: decode(&c["choiceOptions"])?,
@@ -91,7 +92,7 @@ impl Compiled {
             match &i.op {
                 template::Tag::Each(..) => logic = true,
                 template::Tag::Assign(t, _) | template::Tag::End(t) => {
-                    if t.starts_with("chat.") {
+                    if t.starts_with("chat.") || t.starts_with("state.") {
                         state = true
                     } else {
                         logic = true
@@ -110,7 +111,7 @@ impl Compiled {
         for n in nodes {
             use expr::{Form::*, Op};
             match &n.form {
-                Root(r) if r == "chat" => state = true,
+                Root(r) if r == "chat" || r == "state" => state = true,
                 Call(f, _, _) if f == "pick" => state = true,
                 Call(f, _, _)
                     if matches!(f.as_str(), "random" | "weighted" | "roll" | "randint") =>
@@ -148,9 +149,69 @@ impl Compiled {
                 _ => (),
             }
         }
-        json!({"state":state,"logic":logic,"comparisons":comparisons,"options":options,"diagnostics":self.1.iter().map(diagnostic).collect::<Vec<_>>()})
+        json!({"access":self.accesses(),"state":state,"logic":logic,"comparisons":comparisons,"options":options,"diagnostics":self.1.iter().map(diagnostic).collect::<Vec<_>>()})
             .to_string()
     }
+}
+// Inspect parsed paths instead of trying to recognise syntax in host code.
+// Indexes with a computed key are represented by null. Grouping preserves
+// the access, even though it ends the trace's read record.
+impl Compiled {
+    fn accesses(&self) -> Vec<Json> {
+        use expr::Form::*;
+        let nodes = &self.0.nodes;
+        let mut parent = vec![None; nodes.len()];
+        let mut out = vec![];
+        for (i, n) in nodes.iter().enumerate() {
+            if let Member(base, _) | Index(base, _) | Group(base) = n.form {
+                parent[base] = Some(i);
+            }
+        }
+        for (i, n) in nodes.iter().enumerate() {
+            let at = || pos(self.0.source.position(n.at));
+            match &n.form {
+                Root(root) => {
+                    let mut keys = vec![];
+                    let mut current = i;
+                    while let Some(p) = parent[current] {
+                        match &nodes[p].form {
+                            Member(_, name) => keys.push(Json::from(name.clone())),
+                            Index(_, key) => keys.push(match &nodes[*key].form {
+                                Literal(Value::Str(k)) => Json::from(k.as_ref()),
+                                _ => Json::Null,
+                            }),
+                            _ => (),
+                        }
+                        current = p;
+                    }
+                    out.push(json!({"root":root,"keys":keys,"pos":at()}))
+                }
+                Call(name, args, _) if expr::arity(name).is_none() => {
+                    let first = args.first().map(|&id| &nodes[id]);
+                    let literal = first.and_then(|n| match &n.form {
+                        Literal(Value::Str(s)) => Some(s.as_ref()),
+                        _ => None,
+                    });
+                    out.push(json!({"call":name,"literal":literal,"pos":first.map_or_else(at, |n|pos(self.0.source.position(n.at)))}))
+                }
+                _ => (),
+            }
+        }
+        for instruction in &self.0.instructions {
+            if let template::Tag::Assign(t, _) | template::Tag::End(t) = &instruction.op {
+                out.push(json!({"target":t,"pos":pos(self.0.source.position(instruction.at))}))
+            }
+        }
+        out
+    }
+}
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(typescript_type = "Function")]
+    pub type Host;
+    #[wasm_bindgen(method, catch, js_name = call)]
+    fn invoke(this: &Host, receiver: &JsValue, request: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 pub struct Generation(Scope);
@@ -191,9 +252,22 @@ impl Generation {
         )
         .to_string()
     }
-    pub fn run(&mut self, p: &Compiled, lint: bool) -> String {
+    pub fn run(&mut self, p: &Compiled, lint: bool, host: Option<Host>) -> String {
         let e = if p.1.is_empty() {
-            self.0.run_item(&p.0, lint)
+            if let Some(h) = host {
+                self.0.run_hosted(
+                    &p.0,
+                    lint,
+                    Some(&|req| {
+                        h.invoke(&JsValue::UNDEFINED, &req.to_string())
+                            .ok()
+                            .and_then(|s| parse(&s).ok())
+                            .unwrap_or_else(|| json!({"error":"type"}))
+                    }),
+                )
+            } else {
+                self.0.run_item(&p.0, lint)
+            }
         } else {
             let mut diagnostics = p.1.clone();
             if lint {

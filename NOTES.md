@@ -1,3 +1,9 @@
+# Logic 0.3.0 · preview-2026-12
+
+The [preview pin](https://github.com/MORS-RP/mors/tree/63ad5bfc96ba04e96fca51baa3890043b6817783) retains the byte-identical revision 2 table. All 775 cases pass in Rust and in Node via WASM. The runtime tests pass in Node and Bun. The local release build produced a 1,863,093-byte WASM module and a 549,404-byte npm tarball (1,901,852 bytes unpacked).
+
+Hosts can register fixed-arity functions, review literal arguments and paths, and decide each staged write synchronously. A template sees the conformed value immediately while the trace preserves the requested value for replay. The interpreter retains ownership of parsing, evaluation, type diagnostics, limits and rollback. Existing callers need no configuration changes. The State and Lore policies and their conformance results belong to the Engine repository. The original revision 2 report follows.
+
 # Revision 2
 
 **775/775 passed in Rust and 775/775 through the WebAssembly package.** Both runs include all 54 additions. There were zero mismatches, skips, case errors or disputed expectations.

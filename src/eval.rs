@@ -18,6 +18,7 @@ pub(crate) type Effect<T> = Result<T, Fault>;
 
 pub(crate) struct Engine<'a> {
     pub scope: &'a mut Scope,
+    pub host: Option<&'a dyn Fn(Json) -> Json>,
     pub trace: Evaluation,
     program: &'a Program,
     locals: Vec<Loop>,
@@ -96,6 +97,17 @@ impl Scope {
     }
     /// Run with static warnings suppressed when the host already reported them at load.
     pub fn run_item(&mut self, program: &Program, include_lints: bool) -> Evaluation {
+        self.run_hosted(program, include_lints, None)
+    }
+
+    /// Synchronous host calls receive values only. A host must be pure: item
+    /// rollback restores interpreter state, not side effects outside this scope.
+    pub fn run_hosted(
+        &mut self,
+        program: &Program,
+        include_lints: bool,
+        host: Option<&dyn Fn(Json) -> Json>,
+    ) -> Evaluation {
         let saved = (self.roots.clone(), self.picks.clone());
         let diagnostics = if include_lints {
             self.lints(program)
@@ -103,6 +115,7 @@ impl Scope {
             vec![]
         };
         let mut engine = Engine {
+            host,
             scope: self,
             trace: Evaluation {
                 diagnostics,
@@ -478,12 +491,68 @@ impl Engine<'_> {
         let mut parts = target.split('.');
         let root = parts.next().unwrap();
         let var = parts.next().unwrap();
-        if root == "chat" && self.scope.ignore_chat {
+        if matches!(root, "chat" | "state")
+            && self.scope.ignore_chat
+            && (root == "chat"
+                || self
+                    .program
+                    .policy
+                    .as_ref()
+                    .is_some_and(|p| p.write[root].staged))
+        {
             self.trace.unsupported = true;
             return Ok(());
         }
         let custom = self.program.policy.as_ref().map(|p| &p.write[root]);
         let staged = custom.map_or(root == "chat", |r| r.staged);
+        // The host may conform the top-level variable (including a nested
+        // change), reject the write, or record it without changing the store.
+        // Keep the requested value for replay, separate from the visible one.
+        if let Some(host) = self.host {
+            let current = match self.scope.roots.get(root) {
+                Some(Map(m)) => m.get(var).map(Value::json),
+                _ => None,
+            };
+            let answer = host(
+                serde_json::json!({"target":target,"value":value.json(),"current":current,
+                "pos":self.position()}),
+            );
+            if !answer.is_null() {
+                if answer["error"] == "size" {
+                    return Err(Fault::Limit("size"));
+                }
+                if answer["reject"] == true {
+                    return Ok(());
+                }
+                if let Some(stored) = answer.get("stored") {
+                    let v = Value::from(stored.clone());
+                    if root != "state" {
+                        self.built(v.clone())?;
+                    }
+                    let entry = self
+                        .scope
+                        .roots
+                        .entry(root.into())
+                        .or_insert_with(Value::empty_map);
+                    if let Map(map) = entry {
+                        Arc::make_mut(map).insert(var.into(), v);
+                    } else {
+                        self.warn();
+                        return Ok(());
+                    }
+                } else if answer["skip"] != true {
+                    self.warn();
+                    return Ok(());
+                }
+                self.trace.writes.push(Write {
+                    pos: self.position(),
+                    target: target.into(),
+                    value,
+                    staged,
+                });
+                return Ok(());
+            }
+        }
         let ty = if let Some(w) = custom {
             &w.types
         } else if staged {

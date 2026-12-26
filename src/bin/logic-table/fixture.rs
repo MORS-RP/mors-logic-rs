@@ -73,6 +73,7 @@ pub(super) fn context(c: &Json, expr: bool) -> Result<Check> {
             .transpose()
     };
     Ok(Check {
+        functions: Default::default(),
         kind,
         policy: None,
         wrapper: c["wrapper"].as_bool().unwrap_or(false),

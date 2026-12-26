@@ -22,6 +22,13 @@ impl Engine<'_> {
         args: &[Value],
         literal: Option<&pattern::Pattern>,
     ) -> Effect<Value> {
+        if super::expr::arity(func).is_none() {
+            let host = self.host.ok_or(Type)?;
+            let response = host(
+                serde_json::json!({"call":func,"args":args.iter().map(Value::json).collect::<Vec<_>>()}),
+            );
+            return response.get("result").cloned().map(Value::from).ok_or(Type);
+        }
         Ok(match (func, args) {
             ("len", [x]) => Num(match x {
                 Null => 0,

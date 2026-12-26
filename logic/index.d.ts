@@ -5,6 +5,7 @@ export type Kind =
 export interface Check {
   item?: string
   kind?: Kind
+  functions?: Record<string, number>
   expression?: boolean
   wrapper?: boolean
   chatVars?: string[]
@@ -21,7 +22,15 @@ export interface Diagnostic {
   pos: { line: number; col: number; offset: number }
   data?: { limit: string }
 }
+export type Access = (
+  | { root: string; keys: (string | null)[] }
+  | { target: string }
+  | { call: string; literal: string | null }
+) & { pos: Diagnostic['pos'] }
 export interface Configuration {
+  call?: (name: string, args: Json[]) => Json | undefined
+  write?: (request: { target: string; current: Json; value: Json; pos: Diagnostic['pos'] }) =>
+    { stored: Json } | { skip: true } | { reject: true } | { error: 'type' | 'size' } | undefined
   seed?: string | bigint
   roots?: Record<string, Json>
   picks?: Record<string, Json> | null
@@ -52,6 +61,7 @@ export interface Evaluation {
 export function init(input?: URL | Response | BufferSource | WebAssembly.Module): Promise<void>
 export class Program {
   constructor(source: string, options?: Check)
+  readonly access: Access[]
   readonly state: boolean
   readonly logic: boolean
   readonly comparisons: { key: string; pos: Diagnostic['pos'] }[]

@@ -6,7 +6,7 @@
 
 Independent implementation of the MORS Logic 0.1 draft, revision 2, with the MORS Preset §7 reference host. The crate parses templates and expressions, checks their context, and evaluates valid items in a deterministic generation scope. It includes a command-line runner for `mors.logic.cases` 0.1.
 
-**775 of 775 rows pass in both Rust and WebAssembly** at MORS revision [e9c533a](https://github.com/MORS-RP/mors/tree/e9c533ae2c34d12c1bcf7dc7119285879693174a). [NOTES.md](NOTES.md) records the readings needed to get there, the host boundary and limits of the regex translation.
+**775 of 775 rows pass in both Rust and WebAssembly** at MORS revision [63ad5bf](https://github.com/MORS-RP/mors/tree/63ad5bfc96ba04e96fca51baa3890043b6817783). [NOTES.md](NOTES.md) records the readings needed to get there, the host boundary and limits of the regex translation.
 
 ## Reproduce from a clean clone
 
@@ -75,10 +75,15 @@ A limit rolls back the item's writes and new picks. Consumed draws, iterations a
 ## Install the npm bindings
 
 ```sh
-npm install @mors-rp/logic@0.2.0
+npm install @mors-rp/logic@0.3.0
 ```
 
 See the [JS API](logic/README.md) for a working example and the revision 2 migration note on optional read counts. The npm package version and the MORS specification version are independent.
+
+The 0.3.0 bindings also expose parsed access paths, host function grants and synchronous write validation.
+For native hosts, `Check.functions` gives the granted arities and `Scope::run_hosted` accepts a JSON request handler.
+It receives a call with `call` and `args` (return `{"result": value}`) or a write as described in the [JS API](logic/README.md#host-extensions-in-030).
+Use `..Default::default()` for unused fields of a Rust `Check` literal. The original host and its 775 cases use no extensions.
 
 ## Verify the npm bindings
 
@@ -95,7 +100,7 @@ npm pack
 
 The Node test prints the same three totals by kind and ends the table run with `Logic WASM 775/775`. CI also runs generation-scope smoke tests in Bun and Deno. The [npm workflow](.github/workflows/npm.yml) accepts a tag of the form `logic-v<version>` matching `logic/package.json`. It reuses the conformance build, skips existing versions and sends the tested archive to npm staging with provenance. The first release tag is `logic-v0.2.0`.
 
-Before tagging, make the repository public and configure the GitHub Actions secret `NPM_TOKEN` with granular “Read and write (stage only)” access to the package and no 2FA bypass. A maintainer reviews and approves the staged version with 2FA on npmjs.com. Confirm `npm view @mors-rp/logic@0.2.0 version` before migrating [the engine](https://github.com/MORS-RP/mors-js).
+Before tagging, make the repository public and configure the GitHub Actions secret `NPM_TOKEN` with granular “Read and write (stage only)” access to the package and no 2FA bypass. A maintainer reviews and approves the staged version with 2FA on npmjs.com. Confirm `npm view @mors-rp/logic@0.3.0 version` before migrating [the engine](https://github.com/MORS-RP/mors-js).
 
 ## License and fixture
 

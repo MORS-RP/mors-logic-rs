@@ -57,6 +57,8 @@ pub struct Writable {
 #[derive(Default, Debug)]
 pub struct Check {
     pub kind: Kind,
+    /// Extra host function names and exact arities. Built-ins take precedence.
+    pub functions: BTreeMap<String, usize>,
     /// Replaces the built-in Preset read, write and randomness permissions.
     pub policy: Option<Policy>,
     pub wrapper: bool,
@@ -82,7 +84,7 @@ impl Check {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Position {
     pub line: usize,
     pub col: usize,

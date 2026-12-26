@@ -70,7 +70,7 @@ impl Op {
     }
 }
 
-fn arity(s: &str) -> Option<std::ops::RangeInclusive<usize>> {
+pub(crate) fn arity(s: &str) -> Option<std::ops::RangeInclusive<usize>> {
     Some(match s {
         "len" | "has" | "lower" | "upper" | "trim" | "number" | "text" | "abs" | "keys"
         | "roll" | "choice_text" => 1..=1,
@@ -273,7 +273,10 @@ impl Compiler {
         starts: &[usize],
     ) -> Id {
         let mut regex = None;
-        if arity(func).is_some_and(|range| !range.contains(&args.len())) {
+        if arity(func).map_or_else(
+            || check.functions.get(func).is_some_and(|&n| n != args.len()),
+            |range| !range.contains(&args.len()),
+        ) {
             self.errors.push(at);
         } else if matches!(func, "choice_label" | "choice_text") {
             match &self.nodes[args[0]].form {
@@ -354,7 +357,7 @@ impl Compiler {
                         if ts[i].s == "(" {
                             // The callee precedes argument syntax errors. Diagnose it
                             // now, even when recovery never reaches a closing paren.
-                            if arity(s).is_none()
+                            if (arity(s).is_none() && !check.functions.contains_key(s))
                                 || (!check
                                     .policy
                                     .as_ref()

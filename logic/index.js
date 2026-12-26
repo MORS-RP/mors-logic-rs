@@ -26,10 +26,16 @@ export class Program {
 export const compile = (source, options) => new Program(source, options)
 export class Scope {
   constructor(config = {}) {
+    const { call, write } = config
+    if (call || write) this.host = (json) => {
+      const request = JSON.parse(json)
+      if ('call' in request) return JSON.stringify({ result: call?.(request.call, request.args) })
+      return JSON.stringify(write?.(request) ?? null)
+    }
     this.handle = new Generation(JSON.stringify({ ...config, seed: String(config.seed ?? 0) }))
   }
   run(program, includeLints = true) {
-    return JSON.parse(this.handle.run(program.handle, includeLints))
+    return JSON.parse(this.handle.run(program.handle, includeLints, this.host))
   }
   lints(program) {
     return JSON.parse(this.handle.lints(program.handle))

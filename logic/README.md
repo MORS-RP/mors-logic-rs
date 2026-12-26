@@ -5,10 +5,10 @@ ESM bindings for the Rust implementation of MORS Logic 0.1 revision 2. Apache-2.
 ## Install
 
 ```sh
-npm install @mors-rp/logic@0.2.0
+npm install @mors-rp/logic@0.3.0
 ```
 
-This package implements [MORS Logic 0.1 revision 2](https://github.com/MORS-RP/mors/tree/e9c533ae2c34d12c1bcf7dc7119285879693174a) at commit `e9c533ae2c34d12c1bcf7dc7119285879693174a`. All 775 reference cases pass in both native Rust and WebAssembly (738 templates, 31 expressions, 6 RNG cases). In the 0.2.0 JS API the `count` field is optional. When upgrading from a 0.1.0 development build, use `read.count ?? 1`.
+This package implements [MORS Logic 0.1 revision 2](https://github.com/MORS-RP/mors/tree/63ad5bfc96ba04e96fca51baa3890043b6817783) at commit `63ad5bfc96ba04e96fca51baa3890043b6817783`. All 775 reference cases pass in both native Rust and WebAssembly (738 templates, 31 expressions, 6 RNG cases). In the 0.2.0 JS API the `count` field is optional. When upgrading from a 0.1.0 development build, use `read.count ?? 1`.
 
 ## Usage
 
@@ -43,6 +43,26 @@ Compile once per source. Without a custom policy, `kind` selects the Preset host
 Use one Scope per generation. Supply JSON roots, choice metadata, chat and turn declarations, a decimal or hexadecimal seed (or bigint), and prior picks. Set `picks: null` to disable the store. `setRoot` replaces a root without resetting the counters. Each result includes output, an expression value when applicable, positioned reads, writes, draws, newly held picks and diagnostics. The state getter returns JSON snapshots, including work and loop counters. A failing item rolls back its writes and picks while consumed budget and random draws stay consumed. The caller persists accepted writes. Release scopes and programs after use.
 
 Read records follow Logic §4. Each has a `path` or held `pick` key, a snapshot of the JSON `value`, and the root or call's UTF-16 `pos`. Identical reads at one position share a record in first completion order. Use `read.count ?? 1` for the number of occurrences. Parentheses end a chain, so `(global.m).k` records `global.m` with its whole map value.
+
+## Host extensions in 0.3.0
+
+A trusted host can grant extra functions by exact arity, for example
+`compile("scale(3)", { expression: true, functions: { scale: 1 } })`. Built-ins keep their meaning.
+`program.access` describes parsed roots and keys (a computed index is `null`), write targets and
+host calls with the first string literal, if any. Use it at load time to check document permissions.
+Give each scope only the data the document may read, including for dynamic indexes.
+
+A scope can provide two synchronous callbacks. Keep them pure because a later limit can roll back the item.
+
+- `call(name, args)` returns a JSON result or `undefined` for a type error.
+- `write({ target, current, value, pos })` receives the proposed write and the current value
+  immediately below the root. For `state.sea.tide`, that value is the whole `sea` namespace.
+  Return `{ stored: next }` to replace it, `{ skip: true }` to record without applying,
+  `{ reject: true }` to discard with a host diagnostic, or `{ error: 'type' }` or `{ error: 'size' }`
+  for a Logic diagnostic. Returning `undefined` uses normal Logic writes. A recorded write always
+  retains the original requested value for replay.
+
+Functions come from the embedding application. Templates and documents supply data only.
 
 ## Source build
 
